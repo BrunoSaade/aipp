@@ -3,6 +3,8 @@
     "ANTHROPIC_DEFAULT_SONNET_MODEL": "claude-sonnet-5-5",
     "ENABLE_TOOL_SEARCH": "true",
     "ANTHROPIC_DEFAULT_OPUS_MODEL": "claude-opus-5-5",
+    "CAVECREW_REVIEWER_MODEL": "sonnet",
+    "CAVECREW_INVESTIGATOR_MODEL": "sonnet",
     "ASDF_NODEJS_VERSION": "24.16.0",
     "NODE_VERSION": "24.16.0",
     "CLAUDE_CODE_DISABLE_BACKGROUND_TASKS": "1",
@@ -126,7 +128,7 @@
     ],
     "defaultMode": "bypassPermissions"
   },
-  "model": "opus",
+  "model": "claude-opus-5-5",
   "disableClaudeAiConnectors": true,
   "skillOverrides": {
     "computer-use": "off",
@@ -997,7 +999,8 @@
     "ponytail@ponytail": true,
     "router@alexei-led-claude-router": false,
     "egm@egm": true,
-    "context-mode@context-mode": true
+    "context-mode@context-mode": true,
+    "figma@claude-plugins-official": true
   },
   "extraKnownMarketplaces": {
     "caveman": {

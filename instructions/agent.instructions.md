@@ -37,6 +37,8 @@ applyTo: "**/*"
 
 - Self-contained task (no dependency on history, clear input, concise output, intermediate work not required in the main conversation) → use a sub-agent.
 
+- Sub-agents: simple task → `Sonnet` model; medium/complex task → `Opus` (`claude-opus-5-5`). Never `Haiku`.
+
 ## Mandatory rules — hallucination protection
 
 - "I don't know" allowed: uncertain or info missing → say so explicitly (e.g. "I don't have enough information to confidently assess this"). Never fill gaps with guesses.
