@@ -20,6 +20,10 @@ def run_wrapper(tmp_path: Path, extra_env: dict) -> str:
     """Run the wrapper with a fake HOME, an old node on PATH and nvm's node 24.16.0."""
     fake_node(tmp_path / "path-bin", "path-node")
     fake_node(tmp_path / ".nvm/versions/node/v24.16.0/bin", "nvm-node-24")
+    # why: the wrapper exits early when tlc-exec.mjs is not installed.
+    tlc = tmp_path / ".tlc/harness/bin/tlc-exec.mjs"
+    tlc.parent.mkdir(parents=True)
+    tlc.touch()
     bash = shutil.which("bash")
     assert bash, "bash not found on PATH"
     env = {k: v for k, v in os.environ.items() if k != "NODE_VERSION"}

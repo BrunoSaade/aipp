@@ -17,11 +17,12 @@
     "CLAUDE_CODE_PROMPT_CACHE_TTL": "5m",
     "CLAUDE_CODE_SUBAGENT_PROMPT_CACHE_TTL": "5m",
     "SKILL_MODE_ENFORCE_AUTO": "1",
-    "CAVEMAN_DEFAULT_MODE": "ultracave",
     "CLAUDE_CODE_ENABLE_TELEMETRY": "1",
     "OTEL_METRICS_EXPORTER": "otlp",
     "OTEL_EXPORTER_OTLP_PROTOCOL": "grpc",
-    "OTEL_EXPORTER_OTLP_ENDPOINT": "http://localhost:4317"
+    "OTEL_EXPORTER_OTLP_ENDPOINT": "http://localhost:4317",
+    "MCP_MANAGER_BACKEND": "/Users/brunosaade/develop/personal/mcp-manager/backends.json",
+    "MCP_MANAGER_CATALOG": "/Users/brunosaade/develop/personal/mcp-manager/catalog.json"
   },
   "attribution": {
     "commit": "",
