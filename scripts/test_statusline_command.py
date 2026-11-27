@@ -1,20 +1,30 @@
-"""Tests for the disabled MCP servers line of statusline-command.sh."""
+"""Tests for the disabled MCP and next-task lines of statusline-command.sh."""
 
 import json
 import os
-import subprocess
 from pathlib import Path
+import re
+import subprocess
+import time
+import uuid
 
 SCRIPT = Path(__file__).parent / "statusline-command.sh"
-LABEL = "mcp/disabled"
+LABEL = "mcp"
 
 
-def run_statusline(tmp_path: Path, projects: dict) -> str:
+def run_statusline(
+    tmp_path: Path,
+    projects: dict,
+    tasks: dict | None = None,
+    extra: dict | None = None,
+) -> str:
     """Run the script against a fake config dir.
 
     Args:
         tmp_path: Directory that holds the fake config and serves as cwd.
         projects: Value of the `projects` key in the fake .claude.json.
+        tasks: Content of the fake .taskmaster/tasks/tasks.json, if any.
+        extra: Keys merged into the JSON payload sent to the script.
 
     Returns:
         The stdout of the script.
@@ -22,7 +32,14 @@ def run_statusline(tmp_path: Path, projects: dict) -> str:
     config_dir = tmp_path / "config"
     (config_dir / "logs").mkdir(parents=True)
     (config_dir / ".claude.json").write_text(json.dumps({"projects": projects}))
-    payload = {"workspace": {"current_dir": "/proj/a", "project_dir": "/proj/a"}}
+    if tasks is not None:
+        tasks_file = tmp_path / ".taskmaster" / "tasks" / "tasks.json"
+        tasks_file.parent.mkdir(parents=True)
+        tasks_file.write_text(json.dumps(tasks))
+    payload = {
+        "workspace": {"current_dir": "/proj/a", "project_dir": "/proj/a"},
+        **(extra or {}),
+    }
     result = subprocess.run(
         ["bash", str(SCRIPT)],
         input=json.dumps(payload),
@@ -40,7 +57,6 @@ def run_statusline(tmp_path: Path, projects: dict) -> str:
 
 
 def test_shows_only_total_for_current_project(tmp_path):
-    """Only the current project's disabled MCP count is shown, not server names."""
     projects = {"/proj/a": {"disabledMcpServers": ["aipp:sqlite", "claude.ai Gmail"]}}
     output = run_statusline(tmp_path, projects)
     assert f"{LABEL}(2)" in output
@@ -48,7 +64,6 @@ def test_shows_only_total_for_current_project(tmp_path):
 
 
 def test_ignores_other_projects(tmp_path):
-    """Disabled servers of other projects are not counted."""
     projects = {
         "/proj/a": {"disabledMcpServers": ["aipp:sqlite"]},
         "/proj/b": {"disabledMcpServers": ["aipp:github", "aipp:notion"]},
@@ -57,14 +72,154 @@ def test_ignores_other_projects(tmp_path):
 
 
 def test_omits_line_when_nothing_disabled(tmp_path):
-    """No segment when the current project has nothing disabled."""
     projects = {"/proj/a": {"disabledMcpServers": []}, "/proj/b": {}}
     assert LABEL not in run_statusline(tmp_path, projects)
 
 
 def test_omits_line_when_project_is_unknown(tmp_path):
-    """No segment when the current project is not in .claude.json."""
     assert LABEL not in run_statusline(tmp_path, {})
+
+
+def test_next_task_line_shows_total_tasks_of_each_tag(tmp_path):
+    tasks = {
+        "feat-a": {
+            "tasks": [
+                {"id": 1, "title": "done one", "status": "done"},
+                {"id": 2, "title": "next one", "status": "pending"},
+                {"id": 3, "title": "later one", "status": "pending"},
+            ]
+        },
+        "feat-b": {"tasks": [{"id": 7, "title": "only one", "status": "pending"}]},
+    }
+    output = run_statusline(tmp_path, {}, tasks)
+    assert "feat-a(3): #2 next one" in output
+    assert "feat-b(1): #7 only one" in output
+
+
+def test_next_task_line_omits_tag_without_pending_tasks(tmp_path):
+    tasks = {"feat-a": {"tasks": [{"id": 1, "title": "t", "status": "done"}]}}
+    assert "feat-a" not in run_statusline(tmp_path, {}, tasks)
+
+
+SESSION = {
+    "model": {"id": "claude-opus-5-5", "display_name": "Opus 5.5"},
+    "effort": {"level": "high"},
+}
+
+
+def run_served(tmp_path: Path, content: dict | None) -> str:
+    """Run the script with a served file for a fresh session.
+
+    Args:
+        tmp_path: Directory that holds the fake config and serves as cwd.
+        content: JSON written to the served file; None leaves it absent.
+
+    Returns:
+        The stdout of the script.
+    """
+    session_id = str(uuid.uuid4())
+    # why: the script reads a fixed /tmp path, so tmp_path cannot hold this file
+    path = Path(f"/tmp/claude-served-{session_id}.json")
+    if content is not None:
+        path.write_text(json.dumps(content), encoding="utf-8")
+    try:
+        extra = {**SESSION, "session_id": session_id}
+        return run_statusline(tmp_path, {}, extra=extra)
+    finally:
+        path.unlink(missing_ok=True)
+
+
+def test_served_line_shows_model_and_effort_when_effort_differs(tmp_path):
+    output = run_served(tmp_path, {"model": "claude-opus-5-5", "effort": "low"})
+    assert "claude-opus-5-5" in output
+    assert "▰▱▱▱▱ low" in output
+
+
+def test_served_line_shows_model_and_effort_when_model_differs(tmp_path):
+    output = run_served(tmp_path, {"model": "haiku", "effort": "high"})
+    assert "haiku" in output
+    assert output.count("▰▰▰▱▱ high") == 2
+
+
+def test_served_line_shows_model_alone_when_file_has_no_effort(tmp_path):
+    output = run_served(tmp_path, {"model": "haiku"})
+    assert "haiku" in output
+    assert output.count("▰▰▰▱▱ high") == 1
+
+
+def test_served_line_omitted_when_both_match_session(tmp_path):
+    output = run_served(tmp_path, {"model": "claude-opus-5-5", "effort": "high"})
+    assert "claude-opus-5-5" not in output
+    assert output.count("▰▰▰▱▱ high") == 1
+
+
+def test_served_line_omitted_after_turn_without_effort(tmp_path):
+    assert "claude-opus-5-5" not in run_served(tmp_path, {"model": "claude-opus-5-5"})
+
+
+def test_served_line_omitted_without_file(tmp_path):
+    assert "claude-opus-5-5" not in run_served(tmp_path, None)
+
+
+def test_served_line_prefixes_skill_name(tmp_path):
+    output = run_served(tmp_path, {"skill": "probe", "model": "haiku", "effort": "low"})
+    plain = re.sub(r"\x1b\[[0-9;]*m", "", output)
+    assert re.search(r"probe\(haiku \S+ ▰▱▱▱▱ low\)", plain)
+
+
+def test_served_line_marks_forked_skill_even_on_session_model(tmp_path):
+    output = run_served(
+        tmp_path,
+        {"skill": "probe", "model": "claude-opus-5-5", "effort": "high", "fork": True},
+    )
+    plain = re.sub(r"\x1b\[[0-9;]*m", "", output)
+    assert re.search(r" probe\(claude-opus-5-5 \S+ ▰▰▰▱▱ high\)", plain)
+
+
+def test_pace_shows_equivalent_time_in_hours_and_minutes(tmp_path):
+    # why: 3h left = 120 min elapsed; 10% used = 30 min -> 90 min under (1% = 3 min)
+    resets_at = int(time.time()) + 3 * 3600
+    rate_limits = {
+        "five_hour": {"used_percentage": 10, "resets_at": resets_at},
+        "seven_day": {"used_percentage": 5},
+    }
+    output = run_statusline(tmp_path, {}, extra={"rate_limits": rate_limits})
+    plain = re.sub(r"\x1b\[[0-9;]*m", "", output)
+    assert re.search(r"-\d+\.\d% - 01:30\)", plain)
+
+
+def run_with_pr_marker(tmp_path: Path, marker_text: str | None) -> str:
+    """Run the script for a unique project name, with or without its PR marker.
+
+    Args:
+        tmp_path: Directory that holds the fake config and serves as cwd.
+        marker_text: Content of the /tmp PR review marker; None skips it.
+
+    Returns:
+        The stdout of the script.
+    """
+    name = f"proj-{uuid.uuid4().hex[:8]}"
+    # why: the script reads a fixed /tmp path, so tmp_path cannot hold this file
+    marker = Path(f"/tmp/pr-review-{name}.md")
+    if marker_text is not None:
+        marker.write_text(marker_text, encoding="utf-8")
+    try:
+        workspace = {"current_dir": f"/x/{name}", "project_dir": f"/x/{name}"}
+        return run_statusline(tmp_path, {}, extra={"workspace": workspace})
+    finally:
+        marker.unlink(missing_ok=True)
+
+
+def test_pr_review_badge_shown_when_marker_exists(tmp_path):
+    out = run_with_pr_marker(
+        tmp_path, "## Open PR review\n\nPR #81 (a → b): https://github.com/o/r/pull/81"
+    )
+    assert "PR #81 review" in out
+    assert "https://github.com/o/r/pull/81" in out
+
+
+def test_pr_review_badge_absent_without_marker(tmp_path):
+    assert "review" not in run_with_pr_marker(tmp_path, None)
 
 
 GRAFANA = "http://127.0.0.1:3001/d/claude-code-cost?var-session="
@@ -133,5 +288,5 @@ def test_weekly_reset_date_from_resets_at(tmp_path):
         env={**os.environ, "CLAUDE_CONFIG_DIR": str(config_dir), "TZ": "UTC"},
         check=True,
     )
-    assert "Nov 12th" in result.stdout
+    assert "12/11 - 12:00" in result.stdout
     assert "illegal option" not in result.stderr

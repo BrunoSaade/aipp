@@ -3,6 +3,7 @@
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -12,6 +13,7 @@ if script_dir not in sys.path:
     sys.path.append(script_dir)
 
 from utils import (  # noqa: E402
+    autonomous_mode,
     bump_loop_count,
     get_by_key,
     get_hooks_logger,
@@ -25,9 +27,6 @@ from utils import (  # noqa: E402
 CONTEXT_EMIT_EVERY = 5
 
 LOG = get_hooks_logger("StartContext")
-
-with open(os.path.join(script_dir, "..", "markdown/START.md"), encoding="utf-8") as f:
-    RULES = f.read()
 
 
 def package_json(payload: dict) -> str:
@@ -381,6 +380,48 @@ def disabled_mcp_servers() -> str:
     )
 
 
+def extra_allowed_paths() -> str:
+    """Render a markdown section listing PROTECT_FILES_EXTRA_ALLOWED patterns.
+
+    Returns:
+        Markdown section listing each extra allowed pattern, or "" if unset.
+    """
+    raw = os.environ.get("PROTECT_FILES_EXTRA_ALLOWED", "")
+    patterns = [p.strip() for p in re.split(r"[;,]", raw) if p.strip()]
+    if not patterns:
+        return ""
+    return "## Extra allowed paths (PROTECT_FILES_EXTRA_ALLOWED)\n\n" + "\n".join(
+        f"- `{p}`" for p in patterns
+    )
+
+
+def autonomous_mode_notice() -> str:
+    """Render a markdown section announcing autonomous mode when it is on.
+
+    Returns:
+        Markdown section stating AIPP_AUTONOMOUS=1 is active, or "" when off.
+    """
+    if not autonomous_mode():
+        return ""
+    return (
+        "## AUTONOMOUS MODE ACTIVE\n\n"
+        "Headless/cloud run, no human attached. These rules override the "
+        "agent instructions above:\n\n"
+        "- Never ask the user (`AskUserQuestion`, `grilling`, plain-text "
+        "questions). Ambiguity → pick the most reasonable default, state the "
+        "assumption in one line, continue.\n"
+        "- Task request = authorization to change code. No waiting for approval.\n"
+        "- Skills with human approval gates (spec approval, plan review) → write "
+        'the draft, treat it as approved, record "auto-approved, autonomous '
+        'mode" in it.\n'
+        "- Deliver via a feature branch + pull request; the PR is the human "
+        "review point. Never push to protected branches (`protect_branches.py` "
+        "still denies it).\n"
+        "- Truly blocked (missing credential, unreachable service) → stop and "
+        "report with `BLOCKED / TRIED / NEED`, do not loop."
+    )
+
+
 def communication_lang() -> str:
     """Render a markdown line instructing which language to communicate in.
 
@@ -409,6 +450,61 @@ def documentation_lang() -> str:
     )
 
 
+GLOSSARY_TERM = re.compile(r"^\*\*(.+?)\*\*:", re.MULTILINE)
+
+
+def glossary_reference(payload: dict) -> str:
+    """Render a markdown section pointing at the project's domain glossary.
+
+    Lists term names only, never definitions.
+
+    Args:
+        payload: Hook payload containing the project `cwd`.
+
+    Returns:
+        Markdown section naming the glossary file and its terms, or "" if absent.
+    """
+    cwd = project_dir(payload)
+    if os.path.exists(os.path.join(cwd, "GLOSSARY-MAP.md")):
+        return (
+            "## Domain glossary\n\n"
+            "Read `GLOSSARY-MAP.md` and the relevant context glossary "
+            "before naming things."
+        )
+    path = os.path.join(cwd, "GLOSSARY.md")
+    if not os.path.exists(path):
+        return ""
+    with open(path, encoding="utf-8") as f:
+        terms = GLOSSARY_TERM.findall(f.read())
+    return (
+        "## Domain glossary\n\n"
+        "Read `GLOSSARY.md` before naming things. Terms: " + ", ".join(terms)
+    )
+
+
+def optional_sections(payload: dict) -> str:
+    """Join every non-empty optional context section, each preceded by a blank line.
+
+    Args:
+        payload: Hook payload containing the project `cwd`.
+
+    Returns:
+        Concatenated markdown sections, or "" when none apply.
+    """
+    sections = [
+        autonomous_mode_notice(),
+        glossary_reference(payload),
+        package_json(payload),
+        find_config_files(payload),
+        project_ports(payload),
+        disabled_mcp_servers(),
+        extra_allowed_paths(),
+        docker_containers(),
+        available_binaries(),
+    ]
+    return "".join(f"\n\n{s}" for s in sections if s)
+
+
 def main() -> None:
     """Assemble session-start context sections and emit the hook output."""
     try:
@@ -416,35 +512,28 @@ def main() -> None:
     except json.JSONDecodeError:
         sys.exit(0)  # erro no parse não bloqueia nada
 
+    cwd = project_dir(payload)
+
     hook_event_name = get_by_key(payload, "hook_event_name") or "SessionStart"
 
     if hook_event_name == "UserPromptSubmit":
         session_id = get_session_id_short(get_by_key(payload, "session_id") or "")
-        cwd = project_dir(payload)
+
         count = read_loop_count(cwd, "start-context-calls", session_id) + 1
         bump_loop_count(cwd, "start-context-calls", session_id, count)
         if count % CONTEXT_EMIT_EVERY != 0:
             sys.exit(0)
 
-    additional_context = f"{RULES}\n\n{documentation_lang()}\n\n{communication_lang()}"
-    package_text = package_json(payload)
-    if package_text:
-        additional_context += f"\n\n{package_text}"
-    config_text = find_config_files(payload)
-    if config_text:
-        additional_context += f"\n\n{config_text}"
-    ports_text = project_ports(payload)
-    if ports_text:
-        additional_context += f"\n\n{ports_text}"
-    disabled_mcp_text = disabled_mcp_servers()
-    if disabled_mcp_text:
-        additional_context += f"\n\n{disabled_mcp_text}"
-    docker_text = docker_containers()
-    if docker_text:
-        additional_context += f"\n\n{docker_text}"
-    binaries_text = available_binaries()
-    if binaries_text:
-        additional_context += f"\n\n{binaries_text}"
+    with open(
+        os.path.join(cwd, ".claude/instructions/agent.instructions.md"),
+        encoding="utf-8",
+    ) as f:
+        agent_instructions = f.read()
+
+    additional_context = (
+        f"{agent_instructions}\n\n{documentation_lang()}\n\n{communication_lang()}"
+    )
+    additional_context += optional_sections(payload)
     output = {
         "hookSpecificOutput": {
             "hookEventName": hook_event_name,

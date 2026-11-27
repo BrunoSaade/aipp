@@ -21,7 +21,7 @@ script_dir = os.path.dirname(os.path.abspath(__file__))
 if script_dir not in sys.path:
     sys.path.append(script_dir)
 
-from utils import split_on_operators  # noqa: E402
+from utils import autonomous_mode, split_on_operators  # noqa: E402
 
 # Custom permissions, same style as settings.json permissions.{allow,deny,ask}.
 # Merged into the settings layers by load_merged_settings (highest priority).
@@ -41,21 +41,34 @@ PERMISSIONS: dict[str, list[str]] = {
         "Bash(docker run:*)",
         "Bash(docker exec:*)",
         "Bash(git merge:*)",
+        "Bash(git push:*)",
     ],
 }
+
+# why: denied for interactive sessions only; an autonomous cloud agent needs
+# rebase to keep its PR branch current. Lives here, not in settings.json,
+# because settings.json is shared by both environments.
+INTERACTIVE_ONLY_DENY: list[str] = ["Bash(git rebase:*)"]
+
+# why: these "ask" patterns publish outside the machine, so they still prompt
+# even when permission_mode is "bypassPermissions" -- unless AIPP_AUTONOMOUS=1,
+# where no human exists to answer and protect_branches.py guards main branches.
+BYPASS_IMMUNE_ASK: list[str] = ["Bash(git push:*)"]
 
 
 def load_settings(path: str | None = None) -> dict:
     """Load and return the permissions dict from settings.json.
 
     Args:
-        path: Optional path to settings.json. Defaults to $CLAUDE_CONFIG_DIR/settings.json.
+        path: Optional path to settings.json.
+            Defaults to $CLAUDE_CONFIG_DIR/settings.json.
 
     Returns:
         dict: The loaded settings dictionary, or empty dict if file not found.
     """
     if path is None:
-        path = f"{os.getenv('CLAUDE_CONFIG_DIR', os.path.expanduser('~/.claude'))}/settings.json"
+        config_dir = os.getenv("CLAUDE_CONFIG_DIR", os.path.expanduser("~/.claude"))
+        path = f"{config_dir}/settings.json"
     path = os.path.expanduser(path)
     try:
         with open(path, encoding="utf-8") as f:
@@ -136,12 +149,15 @@ def _merge_custom_permissions(settings: dict) -> dict:
     Custom patterns are appended after the settings-file patterns
     (deduplicated, order-preserving) for allow/deny/ask.
     """
-    if not any(PERMISSIONS.get(k) for k in ("allow", "deny", "ask")):
+    custom = {k: list(PERMISSIONS.get(k, [])) for k in ("allow", "deny", "ask")}
+    if not autonomous_mode():
+        custom["deny"] += INTERACTIVE_ONLY_DENY
+    if not any(custom.values()):
         return settings
 
     perms = settings.setdefault("permissions", {})
-    for key in ("allow", "deny", "ask"):
-        perms[key] = list(dict.fromkeys(perms.get(key, []) + PERMISSIONS.get(key, [])))
+    for key, extra in custom.items():
+        perms[key] = list(dict.fromkeys(perms.get(key, []) + extra))
     return settings
 
 
@@ -206,6 +222,27 @@ def command_matches_pattern(cmd: str, patterns: list[tuple[str, str]]) -> bool:
     return False
 
 
+def _find_closing_paren(command: str, open_idx: int) -> int:
+    """Find the paren matching the one at open_idx.
+
+    Args:
+        command: The command string.
+        open_idx: Index of an opening paren.
+
+    Returns:
+        int: Index of the matching ")", or len(command) when unbalanced.
+    """
+    depth = 0
+    for j in range(open_idx, len(command)):
+        if command[j] == "(":
+            depth += 1
+        elif command[j] == ")":
+            depth -= 1
+            if depth == 0:
+                return j
+    return len(command)
+
+
 def extract_subshells(command: str) -> list[str]:
     """Extract contents of $() and backtick subshells, recursively.
 
@@ -226,22 +263,12 @@ def extract_subshells(command: str) -> list[str]:
             and command[i + 1] == "("
             and not (i + 2 < len(command) and command[i + 2] == "(")
         ):
-            # Find matching closing paren
-            depth = 0
-            start = i + 2
-            j = i + 1
-            while j < len(command):
-                if command[j] == "(":
-                    depth += 1
-                elif command[j] == ")":
-                    depth -= 1
-                    if depth == 0:
-                        content = command[start:j]
-                        subshells.append(content)
-                        # Recurse into content for nested subshells
-                        subshells.extend(extract_subshells(content))
-                        break
-                j += 1
+            j = _find_closing_paren(command, i + 1)
+            if j < len(command):
+                content = command[i + 2 : j]
+                subshells.append(content)
+                # why: recurse into content, since subshells can nest
+                subshells.extend(extract_subshells(content))
             i = j + 1
         else:
             i += 1
@@ -489,20 +516,17 @@ def decompose_command(command: str) -> list[str]:
     Returns:
         list[str]: List of normalized command strings.
     """
-    all_commands = []
+    all_commands: list[str] = []
 
     # Get top-level segments
     segments = split_on_operators(command)
 
     for seg in segments:
         # Also decompose any subshells found in this segment
-        subshells = extract_subshells(seg)
-        for sub in subshells:
-            sub_segments = split_on_operators(sub)
-            for ss in sub_segments:
-                normalized = normalize_command(ss)
-                if normalized:
-                    all_commands.append(normalized)
+        for sub in extract_subshells(seg):
+            all_commands.extend(
+                n for n in map(normalize_command, split_on_operators(sub)) if n
+            )
 
         # Normalize the top-level segment itself
         normalized = normalize_command(seg)
@@ -517,6 +541,34 @@ def decompose_command(command: str) -> list[str]:
     ]
 
 
+def _ask_decision(cmd: str, bypass_permissions: bool) -> tuple[str, str]:
+    """Resolve an "ask" match, promoting it to "allow" in bypass or autonomous mode.
+
+    Args:
+        cmd: The sub-command that matched an ask pattern.
+        bypass_permissions: Whether permission_mode is "bypassPermissions".
+
+    Returns:
+        tuple[str, str]: (decision, reason).
+    """
+    # why: cloud sessions run in "auto" mode, never bypassPermissions, and no
+    # human is attached to answer a prompt; deny rules still apply upstream.
+    if autonomous_mode():
+        return (
+            "allow",
+            f"Sub-command '{cmd}' matches ask pattern; "
+            "promoted to allow (AIPP_AUTONOMOUS=1)",
+        )
+    immune = command_matches_pattern(cmd, parse_bash_patterns(BYPASS_IMMUNE_ASK))
+    if bypass_permissions and not immune:
+        return (
+            "allow",
+            f"Sub-command '{cmd}' matches ask pattern; "
+            "promoted to allow (bypassPermissions mode)",
+        )
+    return "ask", f"Sub-command '{cmd}' matches ask pattern"
+
+
 def decide(
     command: str, settings: dict, bypass_permissions: bool = False
 ) -> tuple[str | None, str | None]:
@@ -527,8 +579,9 @@ def decide(
     matches both ``git push`` and ``rtk git push``.
 
     When ``bypass_permissions`` is True (payload permission_mode ==
-    "bypassPermissions"), an "ask" decision is promoted to "allow";
-    "deny" is still honored.
+    "bypassPermissions"), an "ask" decision is promoted to "allow",
+    except for BYPASS_IMMUNE_ASK patterns. With AIPP_AUTONOMOUS=1 every
+    "ask" is promoted, in any permission mode. "deny" is always honored.
 
     Args:
         command: The command string to check.
@@ -556,26 +609,15 @@ def decide(
         if command_matches_pattern(cmd, deny_patterns):
             return "deny", f"Sub-command '{cmd}' matches deny pattern"
 
-    # Then ask — any sub-command needing confirmation forces a prompt,
-    # unless permission_mode is "bypassPermissions", which promotes to allow.
-    for cmd in sub_commands:
-        if command_matches_pattern(cmd, ask_patterns):
-            if bypass_permissions:
-                return (
-                    "allow",
-                    f"Sub-command '{cmd}' matches ask pattern; "
-                    "promoted to allow (bypassPermissions mode)",
-                )
-            return "ask", f"Sub-command '{cmd}' matches ask pattern"
+    # invariant: one ask sub-command forces a prompt for the whole chain,
+    # unless bypassPermissions or AIPP_AUTONOMOUS=1 promotes it to allow.
+    ask_cmds = [c for c in sub_commands if command_matches_pattern(c, ask_patterns)]
+    # why: any bypass-immune ask must prompt, wherever it sits in the chain.
+    decisions = [_ask_decision(c, bypass_permissions) for c in ask_cmds]
+    if decisions:
+        return next((d for d in decisions if d[0] == "ask"), decisions[0])
 
-    # Check if ALL match allow
-    all_allowed = True
-    for cmd in sub_commands:
-        if not command_matches_pattern(cmd, allow_patterns):
-            all_allowed = False
-            break
-
-    if all_allowed:
+    if all(command_matches_pattern(c, allow_patterns) for c in sub_commands):
         return "allow", "All sub-commands match allow patterns"
 
     return None, None

@@ -1,7 +1,7 @@
 {
   "env": {
-    "ENABLE_TOOL_SEARCH": "false",
     "ANTHROPIC_DEFAULT_SONNET_MODEL": "claude-sonnet-5-5",
+    "ENABLE_TOOL_SEARCH": "true",
     "ANTHROPIC_DEFAULT_OPUS_MODEL": "claude-opus-5-5",
     "ASDF_NODEJS_VERSION": "24.16.0",
     "NODE_VERSION": "24.16.0",
@@ -13,10 +13,11 @@
     "PROTECT_FILES_MCP_ALLOWLIST": "aipp_ssh-mcp",
     "QUESTION_TOOL_LANG": "Portuguese",
     "MD_LANGUAGE": "English",
-    "PROTECT_FILES_EXTRA_ALLOWED": "",
-    "CLAUDE_CODE_PLUGIN_DIRS": "~/Documents/UTILS/AI-pair-programming/claude/dev-mods/tool-history:~/Documents/UTILS/AI-pair-programming/claude/dev-mods/cache-warmup:~/Documents/UTILS/AI-pair-programming/claude/dev-mods/tool-stats:~/Documents/UTILS/AI-pair-programming/claude/dev-mods/skill-model-enforcer",
+    "CLAUDE_CODE_PLUGIN_DIRS": "~/.claude/dev-mods/tool-history:~/.claude/dev-mods/cache-warmup:~/.claude/dev-mods/tool-stats:~/.claude/dev-mods/skill-model-enforcer:~/.claude/dev-mods/remote-skills:~/.claude/dev-mods/quiz-mod:~/.claude/dev-mods/decision-log",
     "CLAUDE_CODE_PROMPT_CACHE_TTL": "5m",
     "CLAUDE_CODE_SUBAGENT_PROMPT_CACHE_TTL": "5m",
+    "SKILL_MODE_ENFORCE_AUTO": "1",
+    "CAVEMAN_DEFAULT_MODE": "ultracave",
     "CLAUDE_CODE_ENABLE_TELEMETRY": "1",
     "OTEL_METRICS_EXPORTER": "otlp",
     "OTEL_EXPORTER_OTLP_PROTOCOL": "grpc",
@@ -80,8 +81,7 @@
       "Bash(git clean:*)",
       "Bash(git push --force:*)",
       "Bash(git push --force-with-lease:*)",
-      "Bash(git push:*)",
-      "Bash(git rebase:*)",
+      "Bash(git push -f:*)",
       "Bash(git branch -D:*)",
       "Bash(git branch -d:*)",
       "Bash(docker rm:*)",
@@ -123,7 +123,6 @@
       "ScheduleWakeup",
       "SendFeedback"
     ],
-    "ask": [],
     "defaultMode": "bypassPermissions"
   },
   "model": "opus",
@@ -152,7 +151,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "[ -n \"$CLAUDE_PROJECT_DIR\" ] && uv run --project $AI_PROJECT_ROOT_DIR $CLAUDE_PROJECT_DIR/.claude/hooks/scripts/notify_sound.py",
+            "command": "[ \"$AIPP_AUTONOMOUS\" = \"1\" ] || [ -z \"$CLAUDE_PROJECT_DIR\" ] || uv run --project $AI_PROJECT_ROOT_DIR $CLAUDE_PROJECT_DIR/.claude/hooks/scripts/notify_sound.py",
             "timeout": 10,
             "async": true
           },
@@ -210,7 +209,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "[ -n \"$CLAUDE_PROJECT_DIR\" ] && uv run --project $AI_PROJECT_ROOT_DIR $CLAUDE_PROJECT_DIR/.claude/hooks/scripts/notify_sound.py",
+            "command": "[ \"$AIPP_AUTONOMOUS\" = \"1\" ] || [ -z \"$CLAUDE_PROJECT_DIR\" ] || uv run --project $AI_PROJECT_ROOT_DIR $CLAUDE_PROJECT_DIR/.claude/hooks/scripts/notify_sound.py",
             "timeout": 10,
             "async": true
           }
@@ -221,7 +220,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "$CLAUDE_CONFIG_DIR/hooks/rtk-rewrite.sh | bash $AI_PROJECT_ROOT_DIR/scripts/ext-log.sh RtkRewrite",
+            "command": "[ ! -x \"$CLAUDE_CONFIG_DIR/hooks/rtk-rewrite.sh\" ] || $CLAUDE_CONFIG_DIR/hooks/rtk-rewrite.sh | bash $AI_PROJECT_ROOT_DIR/scripts/ext-log.sh RtkRewrite",
             "timeout": 10
           },
           {
@@ -290,7 +289,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash -c 'set -o pipefail; node $CLAUDE_CONFIG_DIR/agent-flow/hook.js 2>&1 | bash $AI_PROJECT_ROOT_DIR/scripts/ext-log.sh AgentFlow'",
+            "command": "bash -c '[ -f $CLAUDE_CONFIG_DIR/agent-flow/hook.js ] || exit 0; set -o pipefail; node $CLAUDE_CONFIG_DIR/agent-flow/hook.js 2>&1 | bash $AI_PROJECT_ROOT_DIR/scripts/ext-log.sh AgentFlow'",
             "timeout": 10
           }
         ]
@@ -361,7 +360,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash -c 'set -o pipefail; node $CLAUDE_CONFIG_DIR/agent-flow/hook.js 2>&1 | bash $AI_PROJECT_ROOT_DIR/scripts/ext-log.sh AgentFlow'",
+            "command": "bash -c '[ -f $CLAUDE_CONFIG_DIR/agent-flow/hook.js ] || exit 0; set -o pipefail; node $CLAUDE_CONFIG_DIR/agent-flow/hook.js 2>&1 | bash $AI_PROJECT_ROOT_DIR/scripts/ext-log.sh AgentFlow'",
             "timeout": 10
           }
         ]
@@ -400,7 +399,12 @@
           },
           {
             "type": "command",
-            "command": "uvx --from git+https://github.com/Ronnasayd/mcp-manager.git mcp_manager_context $HOME/develop/personal/mcp-manager/catalog.json | bash $AI_PROJECT_ROOT_DIR/scripts/ext-log.sh McpManagerContext",
+            "command": "[ -n \"$CLAUDE_PROJECT_DIR\" ] && uv run --project $AI_PROJECT_ROOT_DIR $CLAUDE_PROJECT_DIR/.claude/hooks/scripts/pr_review_context.py",
+            "timeout": 15
+          },
+          {
+            "type": "command",
+            "command": "uvx --from git+https://github.com/Ronnasayd/mcp-manager.git mcp_manager_context $MCP_MANAGER_CATALOG | bash $AI_PROJECT_ROOT_DIR/scripts/ext-log.sh McpManagerContext",
             "timeout": 10
           },
           {
@@ -424,7 +428,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash -c 'set -o pipefail; node $CLAUDE_CONFIG_DIR/agent-flow/hook.js 2>&1 | bash $AI_PROJECT_ROOT_DIR/scripts/ext-log.sh AgentFlow'",
+            "command": "bash -c '[ -f $CLAUDE_CONFIG_DIR/agent-flow/hook.js ] || exit 0; set -o pipefail; node $CLAUDE_CONFIG_DIR/agent-flow/hook.js 2>&1 | bash $AI_PROJECT_ROOT_DIR/scripts/ext-log.sh AgentFlow'",
             "timeout": 10
           }
         ]
@@ -463,7 +467,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash -c 'set -o pipefail; node $CLAUDE_CONFIG_DIR/agent-flow/hook.js 2>&1 | bash $AI_PROJECT_ROOT_DIR/scripts/ext-log.sh AgentFlow'",
+            "command": "bash -c '[ -f $CLAUDE_CONFIG_DIR/agent-flow/hook.js ] || exit 0; set -o pipefail; node $CLAUDE_CONFIG_DIR/agent-flow/hook.js 2>&1 | bash $AI_PROJECT_ROOT_DIR/scripts/ext-log.sh AgentFlow'",
             "timeout": 10
           }
         ]
@@ -493,6 +497,11 @@
         "hooks": [
           {
             "type": "command",
+            "command": "[ -n \"$CLAUDE_PROJECT_DIR\" ] && uv run --project $AI_PROJECT_ROOT_DIR $CLAUDE_PROJECT_DIR/.claude/hooks/scripts/secret_guard.py",
+            "timeout": 20
+          },
+          {
+            "type": "command",
             "command": "[ -n \"$CLAUDE_PROJECT_DIR\" ] && uv run --project $AI_PROJECT_ROOT_DIR $CLAUDE_PROJECT_DIR/.claude/hooks/scripts/turn_base_sha.py",
             "timeout": 10
           },
@@ -520,7 +529,7 @@
           },
           {
             "type": "command",
-            "command": "uvx --from git+https://github.com/Ronnasayd/mcp-manager.git mcp_manager_context $HOME/develop/personal/mcp-manager/catalog.json | bash $AI_PROJECT_ROOT_DIR/scripts/ext-log.sh McpManagerContext",
+            "command": "uvx --from git+https://github.com/Ronnasayd/mcp-manager.git mcp_manager_context $MCP_MANAGER_CATALOG | bash $AI_PROJECT_ROOT_DIR/scripts/ext-log.sh McpManagerContext",
             "timeout": 10
           },
           {
@@ -599,7 +608,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash -c 'set -o pipefail; node $CLAUDE_CONFIG_DIR/agent-flow/hook.js 2>&1 | bash $AI_PROJECT_ROOT_DIR/scripts/ext-log.sh AgentFlow'",
+            "command": "bash -c '[ -f $CLAUDE_CONFIG_DIR/agent-flow/hook.js ] || exit 0; set -o pipefail; node $CLAUDE_CONFIG_DIR/agent-flow/hook.js 2>&1 | bash $AI_PROJECT_ROOT_DIR/scripts/ext-log.sh AgentFlow'",
             "timeout": 10
           }
         ]
@@ -653,7 +662,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash -c 'set -o pipefail; node $CLAUDE_CONFIG_DIR/agent-flow/hook.js 2>&1 | bash $AI_PROJECT_ROOT_DIR/scripts/ext-log.sh AgentFlow'",
+            "command": "bash -c '[ -f $CLAUDE_CONFIG_DIR/agent-flow/hook.js ] || exit 0; set -o pipefail; node $CLAUDE_CONFIG_DIR/agent-flow/hook.js 2>&1 | bash $AI_PROJECT_ROOT_DIR/scripts/ext-log.sh AgentFlow'",
             "timeout": 10
           }
         ]
@@ -697,7 +706,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash -c 'set -o pipefail; node $CLAUDE_CONFIG_DIR/agent-flow/hook.js 2>&1 | bash $AI_PROJECT_ROOT_DIR/scripts/ext-log.sh AgentFlow'",
+            "command": "bash -c '[ -f $CLAUDE_CONFIG_DIR/agent-flow/hook.js ] || exit 0; set -o pipefail; node $CLAUDE_CONFIG_DIR/agent-flow/hook.js 2>&1 | bash $AI_PROJECT_ROOT_DIR/scripts/ext-log.sh AgentFlow'",
             "timeout": 10
           }
         ]
@@ -728,7 +737,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash -c 'set -o pipefail; node $CLAUDE_CONFIG_DIR/agent-flow/hook.js 2>&1 | bash $AI_PROJECT_ROOT_DIR/scripts/ext-log.sh AgentFlow'",
+            "command": "bash -c '[ -f $CLAUDE_CONFIG_DIR/agent-flow/hook.js ] || exit 0; set -o pipefail; node $CLAUDE_CONFIG_DIR/agent-flow/hook.js 2>&1 | bash $AI_PROJECT_ROOT_DIR/scripts/ext-log.sh AgentFlow'",
             "timeout": 10
           },
           {
@@ -757,7 +766,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash -c 'set -o pipefail; node $CLAUDE_CONFIG_DIR/agent-flow/hook.js 2>&1 | bash $AI_PROJECT_ROOT_DIR/scripts/ext-log.sh AgentFlow'",
+            "command": "bash -c '[ -f $CLAUDE_CONFIG_DIR/agent-flow/hook.js ] || exit 0; set -o pipefail; node $CLAUDE_CONFIG_DIR/agent-flow/hook.js 2>&1 | bash $AI_PROJECT_ROOT_DIR/scripts/ext-log.sh AgentFlow'",
             "timeout": 10
           },
           {
@@ -986,7 +995,8 @@
     "rag-rat@rag-rat": true,
     "ponytail@ponytail": true,
     "router@alexei-led-claude-router": false,
-    "egm@egm": true
+    "egm@egm": true,
+    "context-mode@context-mode": true
   },
   "extraKnownMarketplaces": {
     "caveman": {
@@ -1017,6 +1027,12 @@
       "source": {
         "source": "github",
         "repo": "google/elephant-goldfish-model"
+      }
+    },
+    "context-mode": {
+      "source": {
+        "source": "github",
+        "repo": "mksglu/context-mode"
       }
     }
   },

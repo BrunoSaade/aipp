@@ -39,12 +39,18 @@ if [ "$NERD_FONT" = "1" ]; then
     ICON_SESSION=$'\U000025B2'
     ICON_MEAN=$'\U000003BC'
     ICON_READONLY=$'\U0000F023'
+    ICON_AUTONOMOUS=$'\U0000F135'
     ICON_TASK=$'\U0000F0AE'
     ICON_MCP=$'\U0000F1E6'
+    ICON_DISABLED=$'\U0001F6C7'
+    ICON_FORK=$'\U0000F402'
 else
     ICON_TASK="📋"
     ICON_MCP="🔌"
+    ICON_DISABLED="🛇"
+    ICON_FORK="🍴"
     ICON_READONLY="🔏"
+    ICON_AUTONOMOUS="🚀"
     ICON_PYTHON="🐍" ICON_GO="🐹" ICON_EFFORT="🧠" ICON_JAIL="🔒" ICON_CAVEMAN="🦴" ICON_TOOLS="⚙" ICON_WRENCH="🔧"
     ICON_EMAIL="📧" ICON_SERENA="🧭" ICON_MEMORY="💾" ICON_RAGRAT="🐀" ICON_COST="💰"
     ICON_WEEK="📅" ICON_FOLDER="📁" ICON_BRANCH="🌿" ICON_MODEL="🤖" ICON_CTX="📚"
@@ -194,23 +200,36 @@ else
     branch_color="$C_MAUVE"
 fi
 
+# PR review badge: marker written by hooks/scripts/pr_review_context.py at SessionStart,
+# keyed by the project dir name; absent marker means no review to report.
+pr_review_info=""
+project_name=$(basename "$(echo "$input" | jq -r '.workspace.project_dir // .workspace.current_dir')")
+pr_marker="/tmp/pr-review-${project_name}.md"
+if [ -f "$pr_marker" ]; then
+    pr_number=$(grep -oE 'PR #[0-9]+' "$pr_marker" | head -1)
+    pr_url=$(grep -oE 'https://github\.com/[^ ]+/pull/[0-9]+' "$pr_marker" | head -1)
+    pr_review_info="${SEP}\e]8;;${pr_url}\e\\\\${C_RED}${pr_number} review${RESET}\e]8;;\e\\\\"
+fi
+
 # Claude Code version
 cc_version=$(claude --version 2>/dev/null | awk '{print $1}')
 
 # Thinking effort level (🧠 = thinking). Absent if model doesn't support it.
+effort_badge() {
+    local color filled
+    case "$1" in
+        low)    color="$C_GREEN";  filled=1 ;;
+        medium) color="$C_YELLOW"; filled=2 ;;
+        high)   color="$C_RED";    filled=3 ;;
+        xhigh)  color="$C_RED";    filled=4 ;;
+        max)    color="$C_RED";    filled=5 ;;
+        *)      color="";          filled=0 ;;
+    esac
+    printf '%s' "${color}${ICON_EFFORT} $(render_bar "$filled" 5) $1${RESET}"
+}
 effort_level=$(echo "$input" | jq -r '.effort.level // empty')
 effort_info=""
-if [ -n "$effort_level" ]; then
-    case "$effort_level" in
-        low)    effort_color="$C_GREEN";  effort_filled=1 ;;
-        medium) effort_color="$C_YELLOW"; effort_filled=2 ;;
-        high)   effort_color="$C_RED";    effort_filled=3 ;;
-        xhigh)  effort_color="$C_RED";    effort_filled=4 ;;
-        max)    effort_color="$C_RED";    effort_filled=5 ;;
-        *)      effort_color="";          effort_filled=0 ;;
-    esac
-    effort_info="${SEP}${effort_color}${ICON_EFFORT} $(render_bar "$effort_filled" 5) ${effort_level}${RESET}"
-fi
+[ -n "$effort_level" ] && effort_info="${SEP}$(effort_badge "$effort_level")"
 
 # email proxy status
 email_info=""
@@ -331,6 +350,10 @@ fi
 readonly_info=""
 [ -f "$CLAUDE_PROJECT_DIR/.claude/readonly" ] && readonly_info="${SEP}${C_RED}${ICON_READONLY} readonly${RESET}"
 
+# why: same exactly-"1" rule as hooks/scripts/utils.py autonomous_mode(); any other value is interactive
+autonomous_info=""
+[ "$AIPP_AUTONOMOUS" = "1" ] && autonomous_info="${SEP}${C_RED}${ICON_AUTONOMOUS} autonomous${RESET}"
+
 tools_dots=""
 for d in "$serena_dot" "$memory_dot" "$ragrat_dot" "$caveman_dot" "$ponytail_dot" "$jail_dot" "$rtk_dot" "$tlc_dot" "$cbm_dot"; do
     [ -z "$d" ] && continue
@@ -346,7 +369,7 @@ tools_status="${SEP}${ICON_TOOLS} \e]8;;file://${TOOLS_LOG}\e\\\\tools(${tools_d
 project_dir=$(echo "$input" | jq -r '.workspace.project_dir // .workspace.current_dir')
 disabled_mcps=$(jq -r --arg p "$project_dir" '.projects[$p].disabledMcpServers // [] | select(length > 0) | length' "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/.claude.json" 2>/dev/null)
 disabled_mcp_info=""
-[ -n "$disabled_mcps" ] && disabled_mcp_info="${SEP}${C_YELLOW}${ICON_MCP} mcp/disabled(${disabled_mcps})${RESET}"
+[ -n "$disabled_mcps" ] && disabled_mcp_info="${SEP}${C_YELLOW}${ICON_DISABLED} mcp(${disabled_mcps})${RESET}"
 
 # Session duration (wall clock)
 duration_ms=$(echo "$input" | jq -r '.cost.total_duration_ms // empty')
@@ -446,7 +469,11 @@ if [ -n "$five_h" ] || [ -n "$seven_d" ]; then
         else
             pace_color="$C_GREEN"
         fi
-        pace_info="${pace_color}${pace_sign}${pace_diff}%${RESET}"
+        # why: 5h window = 300min for 100%, so 1% of pace equals 3 minutes
+        pace_min=$(( five_int * 3 - elapsed_min ))
+        [ "$pace_min" -lt 0 ] && pace_min=$(( -pace_min ))
+        pace_time=$(printf "%02d:%02d" $(( pace_min / 60 )) $(( pace_min % 60 )))
+        pace_info="${pace_color}${pace_sign}${pace_diff}% - ${pace_time}${RESET}"
     else
         time_left="--:--"
         pace_info=""
@@ -456,23 +483,14 @@ if [ -n "$five_h" ] || [ -n "$seven_d" ]; then
     seven_resets_at=$(echo "$input" | jq -r '.rate_limits.seven_day.resets_at // empty')
     if [ -n "$seven_resets_at" ]; then
         # why: macOS BSD date takes -r <epoch>; GNU date needs -d @<epoch>.
-        reset_date=$(date -r "$seven_resets_at" "+%b %-d" 2>/dev/null || date -d "@$seven_resets_at" "+%b %-d")
-        reset_day=$(date -r "$seven_resets_at" "+%-d" 2>/dev/null || date -d "@$seven_resets_at" "+%-d")
+        reset_label=$(date -r "$seven_resets_at" "+%d/%m - %H:%M" 2>/dev/null || date -d "@$seven_resets_at" "+%d/%m - %H:%M")
     else
         # Fallback: next Sunday
         dow=$(date +%u)
         days_until_sun=$(( (7 - dow) % 7 ))
         [ "$days_until_sun" -eq 0 ] && days_until_sun=7
-        reset_date=$(date -v+"${days_until_sun}d" "+%b %-d")
-        reset_day=$(date -v+"${days_until_sun}d" "+%-d")
+        reset_label=$(date -v+"${days_until_sun}d" "+%d/%m")
     fi
-    case "$reset_day" in
-        1|21|31) reset_suffix="st" ;;
-        2|22)    reset_suffix="nd" ;;
-        3|23)    reset_suffix="rd" ;;
-        *)       reset_suffix="th" ;;
-    esac
-    reset_label="${reset_date}${reset_suffix}"
 
     # why: rate_limits is account-wide; baseline at first sighting per session isolates this session's share
     five_state="/tmp/claude-statusline-5h-${session_id:-default}"
@@ -496,22 +514,25 @@ if [ -n "$five_h" ] || [ -n "$seven_d" ]; then
         mult_info=" / ${mult_color}×${mult}${RESET}"
     fi
 
-    rate_info="(${ICON_5H} 5h ${five_color}${five_int}%${RESET} -${time_left} / ${C_MAUVE}${ICON_SESSION}+${five_sess}%${RESET}${mult_info} / ${pace_info})${SEP}(${ICON_WEEK} 7d ${seven_color}${seven_int}%${RESET} ${reset_label})"
+    # why: render_bar's loop already saturates out-of-range fills, so no clamp needed.
+    five_bar=$(render_bar $(( five_int / 5 )) 20)
+    seven_bar=$(render_bar $(( seven_int / 5 )) 20)
+    rate_info="(${ICON_5H} 5h ${five_color}${five_bar} ${five_int}% -${time_left}${RESET} / ${C_MAUVE}${ICON_SESSION}+${five_sess}%${RESET}${mult_info} / ${pace_info})${SEP}(${ICON_WEEK} 7d ${seven_color}${seven_bar} ${seven_int}%${RESET} ${reset_label})"
 fi
 
 # Output the complete status line
 cc_ver_info=""
 # OSC 8 hyperlink: v<version> -> release notes (degrades to plain text on terminals without support)
 [ -n "$cc_version" ] && cc_ver_info="${SEP}\e]8;;https://github.com/anthropics/claude-code/releases\e\\\\${C_SUBTEXT}v${cc_version}${RESET}\e]8;;\e\\\\"
-echo -e "${email_color}${email_info}${RESET}${transcript_link}"
-echo -e "${C_TEAL}${vscode_open}${ICON_FOLDER} $folder${vscode_close}${lang_info}${RESET}${SEP}${branch_color}${ICON_BRANCH} $branch${RESET}${git_info}${SEP}${C_LAVENDER}${ICON_MODEL} $model${RESET}${effort_info}${readonly_info}${tools_status}${disabled_mcp_info}${cc_ver_info}"
+echo -e "${email_color}${email_info}${RESET}${transcript_link}${autonomous_info}"
+echo -e "${C_TEAL}${vscode_open}${ICON_FOLDER} $folder${vscode_close}${lang_info}${RESET}${SEP}${branch_color}${ICON_BRANCH} $branch${RESET}${git_info}${pr_review_info}${SEP}${C_LAVENDER}${ICON_MODEL} $model${RESET}${effort_info}${readonly_info}${tools_status}${disabled_mcp_info}${cc_ver_info}"
 echo -e "${C_BLUE}${ICON_CTX} ctx ${ctx_bar} ${ctx_pct_int}% (${ctx_usage_k}k/${ctx_size_k}k)${RESET}${SEP}${ICON_TOKEN} tok(in:${total_input_f} out:${total_output_f})${SEP}${cost_info#"${SEP}"}${dur_info}${SEP}${cache_ttl_info}"
 echo -e "${rate_info}"
 
 # why: same per-tag "first pending" rule as hooks/scripts/taskmaster_next_task.py
 TASKS_FILE="$CLAUDE_PROJECT_DIR/.taskmaster/tasks/tasks.json"
 if [ -f "$TASKS_FILE" ]; then
-    next_tasks=$(jq -r 'to_entries[] | .key as $t | (.value.tasks // [] | map(select(.status == "pending")) | first) // empty | "\($t): #\(.id) \(.title)"' "$TASKS_FILE" 2>/dev/null)
+    next_tasks=$(jq -r 'to_entries[] | .key as $t | (.value.tasks // []) as $all | ($all | map(select(.status == "pending")) | first) // empty | "\($t)(\($all | length)): #\(.id) \(.title)"' "$TASKS_FILE" 2>/dev/null)
     while IFS= read -r t; do
         [ -n "$t" ] && echo -e "${C_TEAL}${ICON_TASK} ${t}${RESET}"
     done <<< "$next_tasks"
@@ -521,6 +542,30 @@ fi
 tool_stats_file="/tmp/claude-tool-stats-${session_id}.txt"
 # why: /clear switches session_id without session.start, so the new id has no file until its first tool call
 if [ -n "$session_id" ]; then
-    tool_stats=$(cat "$tool_stats_file" 2>/dev/null || echo "Bash 0 · Read 0 · Write 0 · MCP 0 · Skill 0 · Others 0 · Total 0")
+    tool_stats=$(cat "$tool_stats_file" 2>/dev/null || echo "Bash 0 · Read 0 · Write 0 · Search 0 · Web 0 · MCP 0 · Skill 0 · Tasks 0 · Others 0 · Total 0")
     echo -e "${C_SUBTEXT}${ICON_WRENCH} ${tool_stats}${RESET}"
+    # why: skill-model-enforcer mirrors what was actually served; the payload only has the session's
+    served_file="/tmp/claude-served-${session_id}.json"
+    served_model=$(jq -r '.model // empty' "$served_file" 2>/dev/null)
+    served_effort=$(jq -r '.effort // empty' "$served_file" 2>/dev/null)
+    served_skill=$(jq -r '.skill // empty' "$served_file" 2>/dev/null)
+    served_fork=$(jq -r '.fork // empty' "$served_file" 2>/dev/null)
+    # why: the file holds the engine's id while $model is the display name, so both must be compared
+    model_id=$(echo "$input" | jq -r '.model.id // empty')
+    # why: a forked skill is shown even on the session's model, so the user sees the fork itself
+    if [ -n "$served_fork" ] ||
+        { [ -n "$served_model" ] && [ "$served_model" != "$model" ] && [ "$served_model" != "$model_id" ]; } ||
+        { [ -n "$served_effort" ] && [ "$served_effort" != "$effort_level" ]; }; then
+        served_effort_info=""
+        [ -n "$served_effort" ] && served_effort_info="${SEP}$(effort_badge "$served_effort")"
+        served_line="${C_LAVENDER}${ICON_MODEL} ${served_model}${RESET}${served_effort_info}"
+        if [ -n "$served_skill" ]; then
+            served_effort_info=""
+            [ -n "$served_effort" ] && served_effort_info=" $(effort_badge "$served_effort")"
+            served_icon="$ICON_MODEL"
+            [ -n "$served_fork" ] && served_icon="$ICON_FORK"
+            served_line="${C_LAVENDER}${served_icon} ${served_skill}(${served_model}${RESET}${served_effort_info}${C_LAVENDER})${RESET}"
+        fi
+        echo -e "$served_line"
+    fi
 fi

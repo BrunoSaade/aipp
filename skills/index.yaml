@@ -2,11 +2,11 @@ skills:
 - name:
   - sd-review-spec
   description: Review and correct a feature's spec documents (spec.md, design.md,
-    tasks.md, requirements.md, context-map.md, ADRs) by verifying every claim against
-    the real code, classifying gaps by severity, and applying fixes. Use when user
-    says 'review this spec', 'audit the spec against the code', 'find gaps in the
-    spec', 'check spec inconsistencies', 'find implicit requirements', or 'validate
-    design.md and tasks.md'.
+    tasks.md, plan.md, checks.md, requirements.md, context-map.md, ADRs) by verifying
+    every claim against the real code, classifying gaps by severity, and applying
+    fixes. Use when user says 'review this spec', 'audit the spec against the code',
+    'find gaps in the spec', 'check spec inconsistencies', 'find implicit requirements',
+    'validate design.md and tasks.md', or 'validate plan.md and checks.md'.
 - name:
   - demo
   description: Record a demo video of a web app feature or flow on a real desktop
@@ -139,6 +139,16 @@ skills:
     requested runtime evidence to explain features, compare versions, decompile code,
     or guide a reconstruction. Skip REA for ordinary source-repository architecture
     analysis.
+- name:
+  - demo
+  description: Record a demo video of a web app feature or flow on a real desktop
+    (Docker, Xvfb, XFCE, real X cursor), producing an mp4 plus a click/hover/scroll/type
+    telemetry file. Takes a flow description, an existing demo name or path, or init.
+    Use when the user says "record a demo of the checkout", "gravar um demo dessa
+    feature", "make a screencast of this flow", "video for the changelog", "re-record
+    the checkout demo", "refresh the demo video", or "demo init". Do NOT use for general
+    browser testing or automation that needs no video (use playwright-skill), page
+    debugging or network inspection (use chrome-devtools), or static screenshots.
 - name:
   - jira-assistant
   description: Manage Jira issues via Atlassian MCP — search, create, update, transition
@@ -289,20 +299,19 @@ skills:
     tasks with a gate and a commit each, and one check per criterion with the test
     that proves it. Captures that come with the request bind, and each screen is judged
     against them. Ships deterministic Python scripts so the gates are enforced by
-    code, not memory; the proofs run once at the end, and an independent Verifier
-    (author != verifier) spends its time on mutations and judgement. Use when (1)
-    planning features, (2) implementing with verification and atomic commits, (3)
-    validating an implementation against a spec. Triggers on "specify feature", "discuss
-    feature", "design", "tasks", "implement", "validate", "verify work", "UAT", "record
-    decision", "pause work", "resume work". Do NOT use for pure architecture decomposition
-    analysis or standalone technical design documents.
+    code, not memory; the project's own tests run once at the end, and an independent
+    Verifier (author != verifier) judges each check's test. Use when (1) planning
+    features, (2) implementing with verification and atomic commits, (3) validating
+    an implementation against a spec. Triggers on "specify feature", "discuss feature",
+    "design", "tasks", "implement", "validate", "verify work", "UAT", "record decision",
+    "pause work", "resume work". Do NOT use for pure architecture decomposition analysis
+    or standalone technical design documents.
 - name:
   - tlc-discover
-  description: Interviews an unshaped idea into a verdict and a design document -
-    decisions, flows, schema, contracts - that anyone can plan from without having
-    been in the room. Use when the user says "research this", "help me understand
-    this problem", "should we build this", "discovery", "explore this problem", or
-    "tlc-discover". Do NOT use to cut a finished design into tasks, or to implement.
+  description: 'Thinks through new or large projects: turns a vague idea into a design
+    doc with a clear product problem and the technical solution. Use when exploring
+    a new project, planning or designing a big project or system, or asked for a "design
+    doc". Do NOT use for clear features or projects (use tlc-spec-lean or tlc-spec-driven).'
 - name:
   - mermaid-studio
   description: Expert Mermaid diagram creation, validation, and rendering with dual-engine
@@ -453,6 +462,18 @@ skills:
     and wants to implement it as a Modular Monolith. Do NOT use for Event Storming
     artifact creation (use event-storming skill), microservices decomposition, or
     general architectural Q&A without a concrete system description to analyze.
+- name:
+  - aipp-guide
+  description: 'Explain how to use the AIPP toolkit (this repo, also called aipp):
+    installing it, linking it into a project, enabling skills and agents, choosing
+    a workflow, understanding why a hook blocked something, and adding new skills,
+    agents or hooks. Use when user says ''how do I use aipp'', ''how does this toolkit
+    work'', ''how do I install aipp'', ''enable a skill in this project'', ''which
+    workflow should I use'', ''why did this hook block me'', ''how do I add a skill
+    to aipp'', ''como usar o aipp'', or ''como funciona este toolkit''. Do NOT use
+    to pick the best skill for a specific task (use skill-advisor), to run a workflow
+    itself, or for ai-memory, rag-rat, caveman or ponytail usage, which have their
+    own skills.'
 - name:
   - taskmaster-task-validator
   description: Validate taskmaster tasks against requirements and ensure 100% coverage
@@ -874,23 +895,11 @@ skills:
     fixes only the edge cases. Use when choosing between regex and LLM for text extraction,
     building a cheap document parser, or optimizing extraction cost and accuracy.
 - name:
-  - my-frontend-patterns
-  description: Frontend development patterns for React, Next.js, state management,
-    performance optimization, and UI best practices.
-- name:
-  - my-python-patterns
-  description: Pythonic idioms, PEP 8 standards, type hints, and best practices for
-    building robust, efficient, and maintainable Python applications.
-- name:
   - python-style-guide
   description: Coding conventions and best practices for Python based on the Google
     Python Style Guide, emphasizing readability, explicitness, consistent naming,
     clear docstrings, safe exception handling, small focused functions, and static
     typing for writing maintainable production-quality Python code.
-- name:
-  - my-python-testing
-  description: Python testing strategies using pytest, TDD methodology, fixtures,
-    mocking, parametrization, and coverage requirements.
 - name:
   - author-claude-hook
   description: Write a new Claude Code hook script for this repo following its established
@@ -900,10 +909,6 @@ skills:
     that should fire on a tool call / session event (PreToolUse, PostToolUse, SessionStart,
     Stop, UserPromptSubmit, SubagentStart/Stop).
 - name:
-  - my-golang-testing
-  description: Go testing patterns including table-driven tests, subtests, benchmarks,
-    fuzzing, and test coverage. Follows TDD methodology with idiomatic Go practices.
-- name:
   - golang-style-guide
   description: 'Conventions and best practices for writing readable, maintainable
     Go code based on the Google Go Style Guide. Use this skill when: Writing new Go
@@ -912,14 +917,35 @@ skills:
     Designing APIs and libraries for long-term maintainability. Avoiding unnecessary
     abstraction or complexity in Go programs.'
 - name:
-  - my-golang-patterns
-  description: Idiomatic Go patterns, best practices, and conventions for building
-    robust, efficient, and maintainable Go applications.
-- name:
   - context7-documentation-lookup
   description: Use up-to-date library and framework docs via Context7 MCP instead
     of training data. Activates for setup questions, API references, code examples,
     or when the user names a framework (e.g. React, Next.js, Prisma).
+- name:
+  - user-story-splitting
+  description: Break a large story or epic into smaller deliverable stories using
+    proven split patterns. Use when backlog items are too big for estimation, sequencing,
+    or independent release.
+- name:
+  - prd-development
+  description: Build a structured PRD that connects problem, users, solution, and
+    success criteria. Use when turning discovery notes into an engineering-ready document
+    for a major initiative.
+- name:
+  - discovery-process
+  description: Run a full discovery cycle from problem hypothesis to validated solution.
+    Use when a team needs a structured path through framing, interviews, synthesis,
+    and experiments.
+- name:
+  - user-story-mapping
+  description: Create a user story map that lays out activities, steps, tasks, and
+    release slices. Use when planning a workflow, backlog, or MVP around the user
+    journey.
+- name:
+  - user-story
+  description: Create user stories with Mike Cohn format and Gherkin acceptance criteria.
+    Use when turning user needs into development-ready work with clear outcomes and
+    testable conditions.
 - name:
   - skill-description-generator
   description: Generate skill description fields that trigger correctly with specific
@@ -988,11 +1014,6 @@ skills:
     behavior, security, performance, platform behavior, content fallbacks, localization,
     accessibility, legal compliance, deployment, and observability.'
 - name:
-  - my-tdd-workflow
-  description: Use this skill when writing new features, fixing bugs, or refactoring
-    code. Enforces test-driven development with 80%+ coverage including unit, integration,
-    and E2E tests.
-- name:
   - test-coverage-review
   description: A skill for performing a deep analysis of test coverage for either
     a task specification (pre-implementation) or a completed task (post-implementation).
@@ -1013,12 +1034,12 @@ skills:
 - name:
   - spec-to-requirements-table
   description: Derive a flat, self-contained requirements review table from a feature's
-    spec.md, design.md and tasks.md — one row per acceptance criterion, tagged success
-    or error path — so a non-implementer can scan it and judge whether each rule makes
-    sense. Use when the user says 'the spec is too technical', 'make a requirements
-    table', 'build a review sheet for these requirements', 'turn this spec into a
-    requirements table', or supplies a table template and asks to fill it from an
-    existing spec.
+    spec.md, design.md and tasks.md, or from a tlc-spec-lean plan.md and checks.md
+    — one row per acceptance criterion, tagged success or error path — so a non-implementer
+    can scan it and judge whether each rule makes sense. Use when the user says 'the
+    spec is too technical', 'make a requirements table', 'build a review sheet for
+    these requirements', 'turn this spec into a requirements table', or supplies a
+    table template and asks to fill it from an existing spec.
 - name:
   - compress-skill
   description: Compresses a verbose SKILL.md into a short, scannable core file by
@@ -1027,6 +1048,13 @@ skills:
     prose, repeated Notes sections, verbatim templates inline) and the user asks to
     make it 'shorter but still effective', 'more direct', 'use tables/lists/graphs',
     'split into reference files', or 'compress this skill'.
+- name:
+  - sd-lean-planning
+  description: Generate a lean feature plan with tlc-spec-lean and an independent
+    review, stopping at frozen, proof-backed checks with no task breakdown. Use when
+    user says 'lean plan', 'plan this feature lean', 'plan with spec-lean', 'sd-lean-planning',
+    or wants one reviewed plan and obligations instead of a spec, design and task
+    list.
 - name:
   - skill-judge
   description: Evaluate Agent Skill design quality against official specifications
@@ -1046,6 +1074,13 @@ skills:
     asks targeted clarifying questions to fill information gaps, extracts key requirements,
     and lets the user review a preview before saving the file with timestamp format
     at `docs/srs/yyyy-mm-dd-<short-description>.md`
+- name:
+  - sd-lean-execute
+  description: Build and verify a tlc-spec-lean feature with slice-by-slice Build,
+    a docs sync, a UI regression gate, proofs and an independent Verifier, ending
+    at a green validate_verification.py. Use when user says 'execute lean feature',
+    'build this lean plan', 'sd-lean-execute', 'run the checks for this feature',
+    or 'continue the lean build'.
 - name:
   - generate-docs
   description: Generate, refactor, or update project documentation from source code
@@ -1420,6 +1455,16 @@ skills:
     Always use this skill for complex development work rather than tackling it directly
     —delegate to specialists and maintain progress visibility with task tracking.'
 - name:
+  - gcloud-mcp-oauth-setup
+  description: Create a Google Cloud project, enable its APIs, configure the OAuth
+    consent screen and client, and register a remote Google MCP server (Drive, Gmail,
+    Calendar and similar) with OAuth in Claude Code. Use when user says 'create a
+    gcloud project for an MCP', 'configure the Google Drive MCP', 'set up a Google
+    Workspace MCP', 'register a remote MCP that needs a Google OAuth client', 'criar
+    projeto gcloud e configurar mcp', or 'configurar mcp do google drive'. Do NOT
+    use for MCP servers that need no OAuth, for stdio servers, or for non-Google OAuth
+    providers.
+- name:
   - technical-decision-helper
   description: Present 2-3 viable technical options with pros/cons, trade-off comparisons,
     and a recommendation with fallback, decomposing complex decisions into sub-problems
@@ -1460,7 +1505,7 @@ skills:
   - sd-insert-taskmaster
   description: Convert tasks.md spec files into TaskMaster JSON format (.taskmaster/tasks/tasks.json),
     falling back to one synthetic task per requirement from spec.md when tasks.md
-    doesn't exist. Use when user says 'convert tasks.md to taskmaster json', 'transform
+    does not exist. Use when user says 'convert tasks.md to taskmaster json', 'transform
     tasks.md to .taskmaster format', 'generate taskmaster json from this spec', or
     'register this feature in taskmaster'.
 - name:

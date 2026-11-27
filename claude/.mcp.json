@@ -1,32 +1,9 @@
 {
   "mcpServers": {
-    "aipp:figma-console": {
-      "command": "npx",
-      "args": ["-y", "figma-console-mcp@latest"],
-      "env": {
-        "FIGMA_ACCESS_TOKEN": "${MCP_FIGMA_ACCESS_TOKEN:-add-value-to-env-vars}",
-        "ENABLE_MCP_APPS": "true"
-      }
-    },
-    "aipp:krita": {
-      "command": "python3",
-      "args": ["${HOME}/develop/public/krita-mcp/mcp_server.py"]
-    },
-    "aipp:vrep": {
-      "command": "uvx",
-      "args": [
-        "--from",
-        "git+https://github.com/Ronnasayd/vrep-mcp.git",
-        "vrep-mcp"
-      ],
-      "env": {
-        "VREP_DATA_DIR": "${MCP_VREP_DATA_DIR:-add-value-to-env-vars}"
-      },
-      "type": "stdio"
-    },
     "aipp:notion": {
       "url": "https://mcp.notion.com/mcp",
-      "type": "http"
+      "type": "http",
+      "alwaysLoad": false
     },
     "aipp:clickup": {
       "url": "https://mcp.clickup.com/mcp",
@@ -43,29 +20,34 @@
       ],
       "env": {
         "SSH_MCP_PASSWORD": "${SSH_MCP_PASSWORD:-add-value-to-env-vars}"
-      }
+      },
+      "alwaysLoad": false
     },
     "aipp:omniroute": {
       "url": "http://localhost:20128/api/mcp/stream",
       "type": "http",
       "headers": {
         "Authorization": "Bearer ${OMNIROUTE_ADMIN_TOKEN:-add-value-to-env-vars}"
-      }
+      },
+      "alwaysLoad": false
     },
     "aipp:figma": {
       "url": "https://mcp.figma.com/mcp",
-      "type": "http"
+      "type": "http",
+      "alwaysLoad": false
     },
     "aipp:github": {
       "type": "http",
       "url": "https://api.githubcopilot.com/mcp/",
       "headers": {
         "Authorization": "Bearer ${GITHUB_PAT_TOKEN:-add-value-to-env-vars}"
-      }
+      },
+      "alwaysLoad": false
     },
     "aipp:atlassian": {
       "type": "http",
-      "url": "https://mcp.atlassian.com/v1/mcp"
+      "url": "https://mcp.atlassian.com/v1/mcp",
+      "alwaysLoad": false
     },
     "aipp:mcp-manager": {
       "command": "uvx",
@@ -74,13 +56,14 @@
         "git+https://github.com/Ronnasayd/mcp-manager.git",
         "mcp-manager",
         "--config",
-        "${HOME}/develop/personal/mcp-manager/backends.json",
+        "${MCP_MANAGER_BACKEND}",
         "--catalog",
-        "${HOME}/develop/personal/mcp-manager/catalog.json",
+        "${MCP_MANAGER_CATALOG}",
         "--transport",
         "stdio"
       ],
-      "type": "stdio"
+      "type": "stdio",
+      "alwaysLoad": true
     },
     "aipp:postgresql": {
       "command": "uvx",
@@ -91,7 +74,8 @@
       ],
       "env": {
         "POSTGRES_URL": "${MCP_POSTGRES_URL:-add-value-to-env-vars}"
-      }
+      },
+      "alwaysLoad": false
     },
     "aipp:mysql": {
       "type": "stdio",
@@ -103,7 +87,8 @@
       ],
       "env": {
         "MYSQL_URL": "${MCP_MYSQL_URL:-add-value-to-env-vars}"
-      }
+      },
+      "alwaysLoad": false
     },
     "aipp:mongodb": {
       "type": "stdio",
@@ -116,7 +101,8 @@
       "env": {
         "MONGODB_URL": "${MCP_MONGODB_URL:-add-value-to-env-vars}",
         "MONGODB_DATABASE": "${MCP_MONGODB_DATABASE:-add-value-to-env-vars}"
-      }
+      },
+      "alwaysLoad": false
     },
     "aipp:sqlite": {
       "type": "stdio",
@@ -128,16 +114,18 @@
       ],
       "env": {
         "SQLITEDB_PATH": "${MCP_SQLITEDB_PATH:-add-value-to-env-vars}"
-      }
+      },
+      "alwaysLoad": false
     },
     "aipp:skill-loader": {
       "type": "stdio",
       "command": "uvx",
       "args": [
         "--from",
-        "git+https://github.com/Ronnasayd/AI-pair-programming.git#subdirectory=src",
+        "git+https://github.com/Ronnasayd/aipp.git#subdirectory=src",
         "skill-loader-mcp"
-      ]
+      ],
+      "alwaysLoad": true
     },
     "aipp:keycloak": {
       "command": "uvx",
@@ -152,8 +140,11 @@
         "MCP_KEYCLOAK_CLIENT_ID": "${MCP_KEYCLOAK_CLIENT_ID:-add-value-to-env-vars}",
         "MCP_KEYCLOAK_CLIENT_SECRET": "${MCP_KEYCLOAK_CLIENT_SECRET:-add-value-to-env-vars}",
         "MCP_KEYCLOAK_ADMIN_USERNAME": "${MCP_KEYCLOAK_ADMIN_USERNAME:-add-value-to-env-vars}",
-        "MCP_KEYCLOAK_ADMIN_PASSWORD": "${MCP_KEYCLOAK_ADMIN_PASSWORD:-add-value-to-env-vars}"
-      }
+        "MCP_KEYCLOAK_ADMIN_PASSWORD": "${MCP_KEYCLOAK_ADMIN_PASSWORD:-add-value-to-env-vars}",
+        "MCP_KEYCLOAK_DEFAULT_REALM": "${MCP_KEYCLOAK_DEFAULT_REALM:-master}",
+        "MCP_KEYCLOAK_READ_ONLY": "${MCP_KEYCLOAK_READ_ONLY:-false}"
+      },
+      "alwaysLoad": false
     },
     "aipp:context7": {
       "command": "npx",
@@ -162,7 +153,8 @@
         "@upstash/context7-mcp",
         "--api-key",
         "${CONTEXT7_API_KEY:-add-value-to-env-vars}"
-      ]
+      ],
+      "alwaysLoad": true
     },
     "aipp:burp": {
       "command": "java",
@@ -171,11 +163,46 @@
         "/home/ronnas/mcp-proxy.jar",
         "--sse-url",
         "http://127.0.0.1:9876/"
-      ]
+      ],
+      "alwaysLoad": false
     },
     "aipp:gcloud": {
       "command": "npx",
-      "args": ["-y", "@google-cloud/gcloud-mcp"]
+      "args": ["-y", "@google-cloud/gcloud-mcp"],
+      "alwaysLoad": false
+    },
+    "aipp:expo": {
+      "url": "https://mcp.expo.dev/mcp",
+      "type": "http",
+      "alwaysLoad": false
+    },
+    "aipp:google-workspace": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": [
+        "workspace-mcp",
+        "--tools",
+        "gmail",
+        "drive",
+        "calendar",
+        "docs",
+        "sheets"
+      ],
+      "env": {
+        "GOOGLE_OAUTH_CLIENT_ID": "${MCP_GOOGLE_OAUTH_CLIENT_ID:-add-value-to-env-vars}",
+        "GOOGLE_OAUTH_CLIENT_SECRET": "${MCP_GOOGLE_OAUTH_CLIENT_SECRET:-add-value-to-env-vars}",
+        "OAUTHLIB_INSECURE_TRANSPORT": "1"
+      },
+      "alwaysLoad": false
+    },
+    "aipp:figma-console": {
+      "command": "npx",
+      "args": ["-y", "figma-console-mcp@latest"],
+      "env": {
+        "FIGMA_ACCESS_TOKEN": "${MCP_FIGMA_ACCESS_TOKEN:-add-value-to-env-vars}",
+        "ENABLE_MCP_APPS": "true"
+      },
+      "alwaysLoad": false
     }
   }
 }

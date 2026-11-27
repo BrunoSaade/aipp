@@ -87,7 +87,22 @@ else
     install_tool "lefthook" "lefthook --version" "curl -fL https://github.com/evilmartians/lefthook/releases/download/v2.1.14/lefthook_2.1.14_$(uname -s | sed s/Darwin/MacOS/)_$(uname -m | sed s/aarch64/arm64/) --output ~/.local/bin/lefthook && chmod +x ~/.local/bin/lefthook"
     install_tool "ai-memory" "ai-memory --version" "mkdir -p ~/.local/bin && curl -fsSL https://raw.githubusercontent.com/akitaonrails/ai-memory/main/bin/ai-memory -o ~/.local/bin/ai-memory && chmod +x ~/.local/bin/ai-memory"
 
-    NODE_MAJOR="$(node -v 2>/dev/null | sed 's/^v//' | cut -d. -f1)"
+    install_tool "asdf" "asdf --version" "curl -fsSL https://github.com/asdf-vm/asdf/releases/download/v0.18.0/asdf-v0.18.0-linux-amd64.tar.gz | tar -xz -C ~/.local/bin asdf"
+    node_major() { node -v 2>/dev/null | sed 's/^v//' | cut -d. -f1; }
+    # why: skip asdf node setup when a usable node exists, so shims never shadow it.
+    if ! [ "$(node_major)" -ge 24 ] 2>/dev/null; then
+      # why: asdf >= 0.16 resolves node via shims; they must be on PATH for this run and future shells.
+      export PATH="${ASDF_DATA_DIR:-$HOME/.asdf}/shims:$PATH"
+      for rc in ~/.bashrc ~/.zshrc; do
+        if [ -f "$rc" ] && ! grep -q 'ASDF_DATA_DIR:-$HOME/.asdf}/shims' "$rc"; then
+          echo 'export PATH="${ASDF_DATA_DIR:-$HOME/.asdf}/shims:$PATH"' >> "$rc" && echo "asdf shims add at $rc [ok]"
+        fi
+      done
+      asdf plugin list 2>/dev/null | grep -qx nodejs || asdf plugin add nodejs && echo "asdf nodejs plugin [ok]"
+      asdf install nodejs "$NODE_VERSION" && echo "nodejs $NODE_VERSION [ok]"
+    fi
+
+    NODE_MAJOR="$(node_major)"
     if [ -n "$NODE_MAJOR" ] && [ "$NODE_MAJOR" -ge 24 ]; then
       npm i -g @tech-leads-club/harness-toolkit && CLAUDE_CONFIG_DIR=/tmp/fake-claude tlc harness install
     else
@@ -123,7 +138,9 @@ Options:
   --codex        Execute codex install script
   --taskmaster   Execute taskmaster install script
   --gitignore    Execute gitignore install script
+  --auto         With --claude: set AIPP_AUTONOMOUS=1 in .claude/settings.local.json (omit to remove it)
   --clean        Remove all symlinks created by the install scripts
+  --doctor       Check system health (tools, symlinks, env, plugins, project links)
   --help, -h     Display this help message
 
 Examples:
@@ -201,9 +218,16 @@ else
         BACKENDS+=("gitignore")
         shift
         ;;
+      --auto)
+        export AIPP_AUTO=1
+        shift
+        ;;
       --clean)
         CLEAN_MODE=true
         shift
+        ;;
+      --doctor)
+        exec bash "$SOURCE/scripts/doctor.sh" "$SOURCE"
         ;;
       --help|-h)
         show_help
@@ -232,14 +256,15 @@ if [ "$CLEAN_MODE" = true ]; then
   exit 0
 fi
 
+# why: backend installers read $CLAUDE_CONFIG_DIR/aipp-settings.json, so it must be seeded for $LOCAL first
+uv run --project "$SOURCE" --directory "$SOURCE" python3 "$SOURCE/scripts/list_skills_agents.py" > /dev/null && echo "list skills [ok]"
+uv run --project "$SOURCE" python3 "$SOURCE/scripts/aipp_settings.py" sync-catalog "$SOURCE"
+uv run --project "$SOURCE" python3 "$SOURCE/scripts/aipp_settings.py" ensure-migrated "$LOCAL" "$SOURCE"
+
 # Execute selected install scripts
 for backend in "${BACKENDS[@]}"; do
   run_install "$backend"
 done
-
-uv run --project "$SOURCE" --directory "$SOURCE" python3 "$SOURCE/scripts/list_skills_agents.py" > /dev/null && echo "list skills [ok]"
-uv run --project "$SOURCE" python3 "$SOURCE/scripts/aipp_settings.py" sync-catalog "$SOURCE"
-uv run --project "$SOURCE" python3 "$SOURCE/scripts/aipp_settings.py" ensure-migrated "$LOCAL" "$SOURCE"
 
 ai-memory install-skills > /dev/null 2>&1 && echo "ai-memory install-skills [ok]"
 

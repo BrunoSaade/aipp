@@ -9,6 +9,8 @@ replace_between() {
     local fim="$2"
     local conteudo="$3"
     local arquivo="$4"
+    # why: fresh projects have no AGENTS.md yet; grep/cat would print errors.
+    [ -e "$arquivo" ] || : > "$arquivo"
 
     if grep -Fq "$inicio" "$arquivo"; then
         # ENVIRON, not -v: BSD awk (macOS) rejects newlines in -v values
@@ -64,6 +66,7 @@ while read -r rule; do
 
     if [[ "$applyto" == "**/*" ]]; then
         instructions+=$'\n'"$(extract_body "$rule_file")"
+        ln -s "$SOURCE/instructions/$rule" "$DEFAULT_FOLDER/instructions/$rule"
     else
         ln -s "$SOURCE/instructions/$rule" "$DEFAULT_FOLDER/instructions/$rule"
         references+=$'\n'"- [$(basename "$rule_file" .md)]($DEFAULT_FOLDER/instructions/$(basename "$rule_file")) — applies to: \`$applyto\`"
@@ -125,13 +128,24 @@ fi
 ########################################################################################
 mkdir -p "$HOME/$DEFAULT_FOLDER"
 link_with_backup "$SOURCE/claude/settings.json" "$HOME/$DEFAULT_FOLDER/settings.json"
+# why: CLAUDE_CODE_PLUGIN_DIRS in settings.json points to ~/.claude/dev-mods/<mod>, independent of repo location.
+DEV_MODS_DIR="$HOME/$DEFAULT_FOLDER/dev-mods"
+mkdir -p "$DEV_MODS_DIR"
+find "$DEV_MODS_DIR" -maxdepth 1 -type l | while read -r link; do
+    [[ "$(readlink "$link")" == "$SOURCE/claude/dev-mods/"* ]] && rm "$link"
+done
+for mod_dir in "$SOURCE/claude/dev-mods/"*/; do
+    link_with_backup "${mod_dir%/}" "$DEV_MODS_DIR/$(basename "$mod_dir")"
+done
 ########################################################################################
 mkdir -p "$LOCAL/$DEFAULT_FOLDER"
 LOCAL_SETTINGS="$LOCAL/$DEFAULT_FOLDER/settings.local.json"
 if [ ! -f "$LOCAL_SETTINGS" ]; then
   echo '{}' > "$LOCAL_SETTINGS"
 fi
-jq --arg dir "$LOCAL" '.env.CLAUDE_PROJECT_DIR = $dir | .env.PROTECT_FILES_EXTRA_ALLOWED = (.env.PROTECT_FILES_EXTRA_ALLOWED // "")' "$LOCAL_SETTINGS" > "${LOCAL_SETTINGS}.tmp" && mv "${LOCAL_SETTINGS}.tmp" "$LOCAL_SETTINGS"
+# why: hooks run `uv run --project $AI_PROJECT_ROOT_DIR`; Claude Code does not source ~/.bashrc, so the var must live in settings env
+# why: AIPP_AUTO=1 comes from `aipp --auto`; without it AIPP_AUTONOMOUS is removed so a rerun returns the project to interactive mode
+jq --arg dir "$LOCAL" --arg root "$SOURCE" --arg auto "${AIPP_AUTO:-0}" '.env.CLAUDE_PROJECT_DIR = $dir | .env.AI_PROJECT_ROOT_DIR = $root | .env.PROTECT_FILES_EXTRA_ALLOWED = (.env.PROTECT_FILES_EXTRA_ALLOWED // "") | if $auto == "1" then .env.AIPP_AUTONOMOUS = "1" else del(.env.AIPP_AUTONOMOUS) end' "$LOCAL_SETTINGS" > "${LOCAL_SETTINGS}.tmp" && mv "${LOCAL_SETTINGS}.tmp" "$LOCAL_SETTINGS"
 ########################################################################################
 if ! [ -e "$LOCAL/$DEFAULT_FOLDER/context-refs.json" ] && ! [ -L "$LOCAL/$DEFAULT_FOLDER/context-refs.json" ]; then
 ln -s "$SOURCE/claude/context-refs.json" "$LOCAL/$DEFAULT_FOLDER/context-refs.json"
@@ -230,7 +244,9 @@ if [ -f "$LOCAL/lefthook.yml" ]; then
 else
     ln -s "$SOURCE/lefthook/lefthook.yml" "$LOCAL/lefthook.yml"
 fi
-if hooks_path=$(git -C "$LOCAL" config --local core.hooksPath); then
+if ! git -C "$LOCAL" rev-parse --git-dir &>/dev/null; then
+  echo "Warning: $LOCAL não é um repositório git, pulando 'lefthook install'." >&2
+elif hooks_path=$(git -C "$LOCAL" config --local core.hooksPath); then
   echo "Warning: core.hooksPath='$hooks_path' (husky?), pulando 'lefthook install' para não sobrescrever." >&2
 elif lefthook --version &>/dev/null; then
   (cd "$LOCAL" && lefthook install)
@@ -261,8 +277,9 @@ cp "$SOURCE/tlc-harness-toolkit/config.json" "$LOCAL/.tlc/harness/config.json"
 CODE_PATHS="$(ls -A "$LOCAL" | grep -vE '^(\.git|node_modules|\.venv|dist)$' | jq -R . | jq -sc .)"
 # why: target repo has no .claude/hooks/scripts nor numpy; run the toolkit's script under the toolkit's own uv project (cwd stays the target repo).
 # why: SKIP_LINT=1 / SKIP_TESTS=1 at claude launch skips the grind gate, like LEFTHOOK=0; $src goes in as sh's $0 so paths need no quoting.
+# why: comments.onViolation stays "off" because the harness flags docstrings/JSDoc; comment_policy_check.py exempts them, and --worktree makes it see unstaged edits.
 jq --argjson cp "$CODE_PATHS" --arg src "$SOURCE" \
-  '.codePaths = $cp | .grind.lintCommand = ["sh", "-c", "[ \"$SKIP_LINT\" = 1 ] || exec uv run --project \"$0\" \"$0/hooks/scripts/lint_changed.py\"", $src] | .grind.testCommand = ["sh", "-c", "[ \"$SKIP_TESTS\" = 1 ] || exec uv run --project \"$0\" \"$0/hooks/scripts/test_changed.py\"", $src]' \
+  '.codePaths = $cp | .grind.lintCommand = ["sh", "-c", "[ \"$SKIP_LINT\" = 1 ] || { uv run --project \"$0\" \"$0/hooks/scripts/lint_changed.py\" && exec uv run --project \"$0\" \"$0/lefthook/scripts/comment_policy_check.py\" --worktree; }", $src] | .grind.testCommand = ["sh", "-c", "[ \"$SKIP_TESTS\" = 1 ] || exec uv run --project \"$0\" \"$0/hooks/scripts/test_changed.py\"", $src]' \
   "$LOCAL/.tlc/harness/config.json" > "$LOCAL/.tlc/harness/config.json.tmp" \
   && mv "$LOCAL/.tlc/harness/config.json.tmp" "$LOCAL/.tlc/harness/config.json"
 git_exclude ".tlc/"

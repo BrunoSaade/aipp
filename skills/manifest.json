@@ -1,4 +1,45 @@
 {
+  "discovery-process": {
+    "skill_md": "Product-Manager-Skills/discovery-process/SKILL.md",
+    "files": [
+      "examples/sample-lifesciences.md",
+      "examples/sample.md",
+      "template.md"
+    ]
+  },
+  "prd-development": {
+    "skill_md": "Product-Manager-Skills/prd-development/SKILL.md",
+    "files": [
+      "examples/sample-industrial.md",
+      "examples/sample.md",
+      "template.md"
+    ]
+  },
+  "user-story": {
+    "skill_md": "Product-Manager-Skills/user-story/SKILL.md",
+    "files": [
+      "examples/sample-industrial.md",
+      "examples/sample.md",
+      "scripts/user-story-template.py",
+      "template.md"
+    ]
+  },
+  "user-story-mapping": {
+    "skill_md": "Product-Manager-Skills/user-story-mapping/SKILL.md",
+    "files": [
+      "examples/sample-industrial.md",
+      "examples/sample.md",
+      "template.md"
+    ]
+  },
+  "user-story-splitting": {
+    "skill_md": "Product-Manager-Skills/user-story-splitting/SKILL.md",
+    "files": [
+      "examples/sample-industrial.md",
+      "examples/sample.md",
+      "template.md"
+    ]
+  },
   "skill-inspector": {
     "skill_md": "SkillSpector/skill-inspector/SKILL.md",
     "files": []
@@ -15,6 +56,14 @@
     "skill_md": "agent-toolkit/skill-judge/SKILL.md",
     "files": [
       "README.md"
+    ]
+  },
+  "aipp-guide": {
+    "skill_md": "aipp-guide/SKILL.md",
+    "files": [
+      "references/extend.md",
+      "references/setup.md",
+      "references/workflows.md"
     ]
   },
   "analyze-comfyui-workflow-json": {
@@ -298,7 +347,7 @@
     "files": []
   },
   "demo": {
-    "skill_md": "demo/SKILL.md",
+    "skill_md": "tech-leads-club/demo/SKILL.md",
     "files": [
       "assets/config.mjs",
       "assets/docker/Dockerfile",
@@ -672,6 +721,12 @@
       "scripts/compare_ssim.py"
     ]
   },
+  "gcloud-mcp-oauth-setup": {
+    "skill_md": "gcloud-mcp-oauth-setup/SKILL.md",
+    "files": [
+      "references/console-oauth.md"
+    ]
+  },
   "generate-design-md": {
     "skill_md": "generate-design-md/SKILL.md",
     "files": [
@@ -713,14 +768,6 @@
   },
   "golang-style-guide": {
     "skill_md": "golang/golang-style-guide/SKILL.md",
-    "files": []
-  },
-  "my-golang-patterns": {
-    "skill_md": "golang/my-golang-patterns/SKILL.md",
-    "files": []
-  },
-  "my-golang-testing": {
-    "skill_md": "golang/my-golang-testing/SKILL.md",
     "files": []
   },
   "handling-large-files": {
@@ -811,10 +858,6 @@
       "references/example-and-troubleshooting.md"
     ]
   },
-  "my-frontend-patterns": {
-    "skill_md": "my-frontend-patterns/SKILL.md",
-    "files": []
-  },
   "opencv": {
     "skill_md": "opencv/SKILL.md",
     "files": []
@@ -855,14 +898,6 @@
       "references/decision-entry-template.md",
       "references/gap-categories.md"
     ]
-  },
-  "my-python-patterns": {
-    "skill_md": "python/my-python-patterns/SKILL.md",
-    "files": []
-  },
-  "my-python-testing": {
-    "skill_md": "python/my-python-testing/SKILL.md",
-    "files": []
   },
   "python-style-guide": {
     "skill_md": "python/python-style-guide/SKILL.md",
@@ -923,9 +958,25 @@
       "references/json-schemas.md",
       "references/walkthrough-example.md",
       "scripts/README.md",
+      "scripts/__pycache__/merge-tasks.cpython-310.pyc",
       "scripts/merge-tasks.py",
       "scripts/validate-tasks.py",
       "test-merge.sh"
+    ]
+  },
+  "sd-lean-execute": {
+    "skill_md": "sd-lean-execute/SKILL.md",
+    "files": [
+      "CHECKLIST.md",
+      "references/diagram.md",
+      "references/troubleshooting.md"
+    ]
+  },
+  "sd-lean-planning": {
+    "skill_md": "sd-lean-planning/SKILL.md",
+    "files": [
+      "CHECKLIST.md",
+      "references/diagram.md"
     ]
   },
   "sd-planning": {
@@ -933,7 +984,8 @@
     "files": [
       "CHECKLIST.md",
       "references/diagram.md",
-      "references/docs-adr.md"
+      "references/docs-adr.md",
+      "references/verifier-pass.md"
     ]
   },
   "sd-review-spec": {
@@ -941,7 +993,8 @@
     "files": [
       "references/fix-by-file.md",
       "references/taskmaster-sync.md",
-      "references/verification-checklist.md"
+      "references/verification-checklist.md",
+      "references/verifier-loop.md"
     ]
   },
   "semantic-commit-message": {
@@ -966,6 +1019,7 @@
   "spec-to-requirements-table": {
     "skill_md": "spec-to-requirements-table/SKILL.md",
     "files": [
+      "scripts/test_validate_requirements.py",
       "scripts/validate_requirements.py"
     ]
   },
@@ -1396,6 +1450,8 @@
       "references/tasks.md",
       "references/validate.md",
       "references/verify-screens.md",
+      "scripts/__pycache__/lean_config.cpython-310.pyc",
+      "scripts/__pycache__/runners.cpython-310.pyc",
       "scripts/check_commit.py",
       "scripts/check_proofs.py",
       "scripts/fixtures/checks.md",
@@ -1443,10 +1499,6 @@
     "files": [
       "references/templates.md"
     ]
-  },
-  "my-tdd-workflow": {
-    "skill_md": "tests/my-tdd-workflow/SKILL.md",
-    "files": []
   },
   "tdd": {
     "skill_md": "tests/tdd/SKILL.md",

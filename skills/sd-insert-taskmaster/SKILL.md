@@ -1,13 +1,13 @@
 ---
 name: sd-insert-taskmaster
-description: Convert tasks.md spec files into TaskMaster JSON format (.taskmaster/tasks/tasks.json), falling back to one synthetic task per requirement from spec.md when tasks.md doesn't exist. Use when user says 'convert tasks.md to taskmaster json', 'transform tasks.md to .taskmaster format', 'generate taskmaster json from this spec', or 'register this feature in taskmaster'.
+description: Convert tasks.md spec files into TaskMaster JSON format (.taskmaster/tasks/tasks.json), falling back to one synthetic task per requirement from spec.md when tasks.md does not exist. Use when user says 'convert tasks.md to taskmaster json', 'transform tasks.md to .taskmaster format', 'generate taskmaster json from this spec', or 'register this feature in taskmaster'.
 argument-hint: "<tag>: (Required) Feature tag, used as the taskmaster root key and as the .specs/features/<tag>/ directory. Ask the user before invoking if unknown."
 context: fork
 background: false
 model: haiku
 metadata:
   author: Ronnasayd Machado - github.com/Ronnasayd
-  version: 1.2.0
+  version: 1.3.0
 ---
 
 # tasks-md-to-taskmaster-json
@@ -24,17 +24,19 @@ When the feature only has `spec.md` (no `tasks.md` -- tlc-spec-driven's auto-siz
 
 ## Steps
 
-| #   | Step                   | Action                                                                                                | Output / Gate                                                                                                   |
-| --- | ---------------------- | ----------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| 0   | Resolve tag            | Read the root key tag from Input                                                                      | tag stored for steps 6-7 — see [json-schemas.md](references/json-schemas.md) for wrapper shape                  |
-| 0.5 | Check for tasks.md     | If `.specs/features/{TAG}/tasks.md` is missing but `spec.md` exists, switch to the spec-only fallback | See "Spec-only fallback" below — skip steps 1-4, go straight to Step 5 with synthetic tasks                     |
-| 1   | Read tasks.md fully    | Read Execution Diagram, task tables, cross-checks before writing any JSON                             | diagram + cross-checks are source of truth, not just `Depends on` (which may omit transitive deps)              |
-| 2   | Build dependency graph | Directed edges: `task_id → [deps]`                                                                    | validate every dep against the ASCII diagram                                                                    |
-| 3   | Calculate waves (BFS)  | Wave 1 = no deps; Wave N+1 = deps all in waves ≤N                                                     | tasks in same wave have zero deps between each other — example in [json-schemas.md](references/json-schemas.md) |
-| 4   | Identify critical path | Bottom-up traversal: longest sequential dependency chain                                              | determines minimum execution time                                                                               |
-| 5   | Map fields             | Task → JSON schema                                                                                    | field mapping table in [json-schemas.md](references/json-schemas.md)                                            |
-| 6   | Assemble output        | Build tasks.json                                                                                      | schema + examples in [json-schemas.md](references/json-schemas.md)                                              |
-| 7   | Create + validate      | Run scripts (below)                                                                                   | file must pass validation before delivery                                                                       |
+| #   | Step                   | Action                                                                                                                     | Output / Gate                                                                                                   |
+| --- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| 0   | Resolve tag            | Read the root key tag from Input                                                                                           | tag stored for steps 6-7 — see [json-schemas.md](references/json-schemas.md) for wrapper shape                  |
+| 0.5 | Check for tasks.md     | If `.specs/features/{TAG}/tasks.md` is missing: `spec.md` exists → spec-only fallback; otherwise stop, nothing to register | See "Spec-only fallback" below — skip steps 1-4, go straight to Step 5                                          |
+| 1   | Read tasks.md fully    | Read Execution Diagram, task tables, cross-checks before writing any JSON                                                  | diagram + cross-checks are source of truth, not just `Depends on` (which may omit transitive deps)              |
+| 2   | Build dependency graph | Directed edges: `task_id → [deps]`                                                                                         | validate every dep against the ASCII diagram                                                                    |
+| 3   | Calculate waves (BFS)  | Wave 1 = no deps; Wave N+1 = deps all in waves ≤N                                                                          | tasks in same wave have zero deps between each other — example in [json-schemas.md](references/json-schemas.md) |
+| 4   | Identify critical path | Bottom-up traversal: longest sequential dependency chain                                                                   | determines minimum execution time                                                                               |
+| 5   | Map fields             | Task → JSON schema                                                                                                         | field mapping table in [json-schemas.md](references/json-schemas.md)                                            |
+| 6   | Assemble output        | Build tasks.json                                                                                                           | schema + examples in [json-schemas.md](references/json-schemas.md)                                              |
+| 7   | Create + validate      | Run scripts (below)                                                                                                        | file must pass validation before delivery                                                                       |
+
+A tlc-spec-lean feature (`plan.md` and `checks.md`, no `spec.md`) is not registered: the lean path does not use Task Master, and nothing would update its status.
 
 ## Spec-only fallback (Step 0.5)
 
@@ -78,7 +80,7 @@ python3 <skill-path>/scripts/validate-tasks.py tasks .taskmaster/tasks/tasks.jso
 
 ## Final response
 
-State the tag, the task count, whether the spec-only fallback ran, and the `validate-tasks.py` result, alongside any other fields your final response requires.
+State the tag, the task count, which source ran (tasks.md or spec-only fallback), and the `validate-tasks.py` result, alongside any other fields your final response requires.
 
 ## Reference files
 

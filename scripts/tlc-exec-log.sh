@@ -2,6 +2,7 @@
 # why: tlc-exec is external to this repo; mirror its output into the shared external hook log.
 # hazard: pipefail keeps tlc-exec's exit code (exit 2 = block) instead of tee's always-0.
 set -o pipefail
+[ -f "$HOME/.tlc/harness/bin/tlc-exec.mjs" ] || exit 0
 mkdir -p "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/logs"
 # why: tlc needs Node >= 24, but Claude inherits whatever nvm node the launching shell had active;
 #      prefer nvm's NODE_VERSION (set in settings.json env), fall back to PATH node.
