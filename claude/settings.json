@@ -10,12 +10,12 @@
     "CLAUDE_CODE_DISABLE_BACKGROUND_TASKS": "1",
     "CLAUDE_CODE_ENABLE_TODO_TOOLS": "1",
     "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "60",
-    "CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS": "2",
+    "CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS": "6",
     "CLAUDE_CODE_DISABLE_EXPLORE_PLAN_AGENTS": "1",
     "PROTECT_FILES_MCP_ALLOWLIST": "aipp_ssh-mcp",
     "QUESTION_TOOL_LANG": "Portuguese",
     "MD_LANGUAGE": "English",
-    "CLAUDE_CODE_PLUGIN_DIRS": "~/.claude/dev-mods/tool-history:~/.claude/dev-mods/cache-warmup:~/.claude/dev-mods/tool-stats:~/.claude/dev-mods/skill-model-enforcer:~/.claude/dev-mods/remote-skills:~/.claude/dev-mods/quiz-mod:~/.claude/dev-mods/decision-log",
+    "CLAUDE_CODE_PLUGIN_DIRS": "~/.claude/dev-mods/tool-history:~/.claude/dev-mods/cache-warmup:~/.claude/dev-mods/tool-stats:~/.claude/dev-mods/skill-model-enforcer:~/.claude/dev-mods/remote-skills:~/.claude/dev-mods/quiz-mod:~/.claude/dev-mods/decision-log:~/.claude/dev-mods/agent-budget:~/.claude/dev-mods/code-exec",
     "CLAUDE_CODE_PROMPT_CACHE_TTL": "5m",
     "CLAUDE_CODE_SUBAGENT_PROMPT_CACHE_TTL": "5m",
     "SKILL_MODE_ENFORCE_AUTO": "1",
@@ -24,7 +24,9 @@
     "OTEL_EXPORTER_OTLP_PROTOCOL": "grpc",
     "OTEL_EXPORTER_OTLP_ENDPOINT": "http://localhost:4317",
     "MCP_MANAGER_BACKEND": "/Users/brunosaade/develop/personal/mcp-manager/backends.json",
-    "MCP_MANAGER_CATALOG": "/Users/brunosaade/develop/personal/mcp-manager/catalog.json"
+    "MCP_MANAGER_CATALOG": "/Users/brunosaade/develop/personal/mcp-manager/catalog.json",
+    "CAVEMAN_DEFAULT_MODE": "ultracave",
+    "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"
   },
   "attribution": {
     "commit": "",
@@ -124,7 +126,15 @@
       "RemoteTrigger",
       "ReportFindings",
       "ScheduleWakeup",
-      "SendFeedback"
+      "SendFeedback",
+      "mcp__plugin_rag-rat_rag-rat__memory_create",
+      "mcp__plugin_rag-rat_rag-rat__memory_update",
+      "mcp__plugin_rag-rat_rag-rat__memory_mark_obsolete",
+      "mcp__plugin_rag-rat_rag-rat__memory_rebind",
+      "mcp__plugin_rag-rat_rag-rat__memory_edge_add",
+      "mcp__plugin_rag-rat_rag-rat__memory_edge_remove",
+      "mcp__plugin_rag-rat_rag-rat__dream",
+      "mcp__plugin_rag-rat_rag-rat__dream_review"
     ],
     "defaultMode": "bypassPermissions"
   },

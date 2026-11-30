@@ -135,10 +135,10 @@ skills:
   - reverse-engineer-anything
   description: Reverse engineer native, managed, Electron/JavaScript, packaged, firmware,
     and browser targets with REA, and build agent environments (AgentEnv bundles)
-    of web applications from a live instance or a capture. Use shipped-artifact or
-    requested runtime evidence to explain features, compare versions, decompile code,
-    or guide a reconstruction. Skip REA for ordinary source-repository architecture
-    analysis.
+    of web applications from a live instance or a capture, and of Linux desktop apps
+    with a task from a request. Use shipped-artifact or requested runtime evidence
+    to explain features, compare versions, decompile code, or guide a reconstruction.
+    Skip REA for ordinary source-repository architecture analysis.
 - name:
   - demo
   description: Record a demo video of a web app feature or flow on a real desktop
@@ -251,13 +251,14 @@ skills:
     plans (use decomposition-planning-roadmap).
 - name:
   - tlc-spec-lean
-  description: 'Spec-driven feature work that freezes obligations instead of the plan:
-    one human-reviewed plan with EARS criteria, path, entities, interface and one-way
-    doors, then proof-backed checks, then build, then an independent Verifier. Use
-    when the user says "tlc-spec-lean", "plan feature", "specify feature", "write
-    the checks", "build this plan", or "verify work". Do NOT use for standalone design
-    documents unattached to a feature, architecture decomposition analysis, or work
-    that already has a task list or checklist to execute.'
+  description: 'Spec-driven feature work that freezes what must be true and frees
+    how it is built: one human-reviewed plan with EARS criteria, path, entities, interface
+    and one-way doors; then the build, one vertical slice at a time, each committed;
+    then one review by a fresh sub-agent and one fix pass. Use when the user says
+    "tlc-spec-lean", "plan feature", "specify feature", "build this plan", or "review
+    this work". Do NOT use for standalone design documents unattached to a feature,
+    architecture decomposition analysis, or work that already has a task list or checklist
+    to execute.'
 - name:
   - gtm-engineering
   description: When the user wants to build GTM automation with code, design workflow
@@ -743,9 +744,8 @@ skills:
     contributors, stale items, or any GitHub operational task beyond simple git commands.
 - name:
   - jira-integration
-  description: Use this skill when retrieving Jira tickets, analyzing requirements,
-    updating ticket status, adding comments, or transitioning issues. Provides Jira
-    API patterns via MCP or direct REST calls.
+  description: Retrieves Jira tickets, analyzes requirements, updates ticket status,
+    adds comments, or transitions issues via MCP or direct REST API patterns.
 - name:
   - security-scan
   description: Scan your Claude Code configuration (.claude/ directory) for security
@@ -781,15 +781,16 @@ skills:
   description: Kubernetes workload patterns, resource management, RBAC, probes, autoscaling,
     ConfigMap/Secret handling, and kubectl debugging for production-grade deployments.
     Use when writing or reviewing Kubernetes manifests, or debugging probes, RBAC,
-    autoscaling, or resource limits.
+    autoscaling, resource limits, or pods that keep getting evicted.
 - name:
   - parallel-execution-optimizer
   description: Speed up a task by turning it into a dependency graph of parallel lanes
     with a lane matrix, batched reads and checks, write surfaces isolated by file,
     worktree, branch, or service, and a final verification table. Use when the user
     wants a task done much faster through parallel work, concurrent agents, batched
-    tool calls, isolated worktrees, or many independent verification lanes without
-    losing correctness.
+    tool calls, isolated worktrees, many independent verification lanes, or bounded
+    homogeneous work that reuses shared preparation while record operations remain
+    sequential, without losing correctness.
 - name:
   - react-testing
   description: React component testing with React Testing Library, Vitest/Jest, MSW
@@ -870,9 +871,9 @@ skills:
     or reviewing Python code and idiomatic structure, typing, or PEP 8 is in question.
 - name:
   - security-review
-  description: Use this skill when adding authentication, handling user input, working
-    with secrets, creating API endpoints, or implementing payment/sensitive features.
-    Provides comprehensive security checklist and patterns.
+  description: Security review checklist and patterns for adding authentication, handling
+    user input, managing secrets, creating API endpoints, or implementing payment
+    and sensitive features.
 - name:
   - blueprint
   description: 'Turn a one-line objective into a step-by-step construction plan for
@@ -908,6 +909,14 @@ skills:
     a hook", "comando para colar no settings", or describes an automated behavior
     that should fire on a tool call / session event (PreToolUse, PostToolUse, SessionStart,
     Stop, UserPromptSubmit, SubagentStart/Stop).
+- name:
+  - dev-integration-env
+  description: Create a Docker Compose dev environment that runs several git repos
+    together (for example backend plus frontend) with live-reload source mounts and
+    the right .env files, for integration and end-to-end flow tests. Use when user
+    says "integration dev environment", "run backend with frontend", "dev docker compose
+    for these repos", "spin up the full stack locally", "test the whole flow with
+    docker", "criar ambiente de integração", or gives git remote URLs to run together.
 - name:
   - golang-style-guide
   description: 'Conventions and best practices for writing readable, maintainable

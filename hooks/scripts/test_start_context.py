@@ -5,7 +5,10 @@
 
 from __future__ import annotations
 
+import io
+import json
 from pathlib import Path
+import subprocess
 
 import pytest  # type: ignore[import-not-found]  # pylint: disable=import-error
 import start_context
@@ -128,3 +131,156 @@ def test_agent_instructions_have_no_autonomous_section() -> None:
     instructions = Path(__file__).resolve().parents[2] / "instructions"
     text = (instructions / "agent.instructions.md").read_text(encoding="utf-8")
     assert "AIPP_AUTONOMOUS" not in text
+
+
+def test_strip_frontmatter_drops_leading_frontmatter() -> None:
+    """Frontmatter is removed; body keeps its own --- separators."""
+    text = "---\ndescription: x\n---\nbody\n\n---\n\nmore"
+    assert start_context.strip_frontmatter(text) == "\nbody\n\n---\n\nmore"
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["intro\n\n---\n\nrest", "a\n---\nb\n---\nc", "---\nunclosed"],
+)
+def test_strip_frontmatter_keeps_text_without_frontmatter(text: str) -> None:
+    """Horizontal rules or an unclosed block must not cut the text."""
+    assert start_context.strip_frontmatter(text) == text
+
+
+def test_main_emits_instructions_without_frontmatter(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture
+) -> None:
+    """SessionStart context carries the instruction body, not its frontmatter."""
+    instructions = tmp_path / ".claude/instructions"
+    instructions.mkdir(parents=True)
+    (instructions / "agent.instructions.md").write_text(
+        "---\ndescription: hidden-meta\n---\n# Rules\n\nkeep-this-body\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(start_context, "optional_sections", lambda _payload: "")
+    payload = {"cwd": str(tmp_path), "hook_event_name": "SessionStart"}
+    monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps(payload)))
+
+    try:
+        start_context.main()
+    except SystemExit:
+        pass
+
+    output = json.loads(capsys.readouterr().out)
+    context = output["hookSpecificOutput"]["additionalContext"]
+    assert "keep-this-body" in context
+    assert "hidden-meta" not in context
+
+
+def run_main(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture,
+    event: str,
+) -> str:
+    """Run main() on a tmp project and return its additionalContext."""
+    instructions = tmp_path / ".claude/instructions"
+    instructions.mkdir(parents=True, exist_ok=True)
+    (instructions / "agent.instructions.md").write_text(
+        "# Rules\n\nrule-body\n", encoding="utf-8"
+    )
+    monkeypatch.setattr(start_context, "optional_sections", lambda _payload: "")
+    payload = {"cwd": str(tmp_path), "hook_event_name": event, "session_id": "s1"}
+    monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps(payload)))
+    try:
+        start_context.main()
+    except SystemExit:
+        pass
+    return json.loads(capsys.readouterr().out)["hookSpecificOutput"][
+        "additionalContext"
+    ]
+
+
+def test_session_start_puts_precedence_before_rules(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture
+) -> None:
+    """AGENTS.md precedence is stated before the rules it ranks."""
+    context = run_main(monkeypatch, tmp_path, capsys, "SessionStart")
+    assert "AGENTS.md" in context
+    assert context.index("override") < context.index("rule-body")
+
+
+def test_prompt_submit_off_cycle_emits_only_precedence(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture
+) -> None:
+    """Off-cycle prompts re-assert precedence without repeating the rules."""
+    monkeypatch.setattr(start_context, "read_loop_count", lambda *_a: 0)
+    monkeypatch.setattr(start_context, "bump_loop_count", lambda *_a: None)
+    context = run_main(monkeypatch, tmp_path, capsys, "UserPromptSubmit")
+    assert context == start_context.PRECEDENCE_NOTICE
+    assert "AGENTS.md rules" in context and "override" in context
+
+
+def test_docker_files_with_any_prefix_found_in_any_subfolder(tmp_path: Path) -> None:
+    """Prefixed Dockerfiles and compose files are listed from nested folders."""
+    nested = tmp_path / "a" / "b"
+    nested.mkdir(parents=True)
+    for name in (
+        "api.Dockerfile",
+        "Dockerfile",
+        "Dockerfile.dev",
+        "dev.docker-compose.yml",
+        "prod-docker-compose.yaml",
+        "docker-compose.override.yml",
+        "docker-compose.json",
+        "notadockerfile.txt",
+    ):
+        (nested / name).write_text("", encoding="utf-8")
+
+    text = start_context.find_config_files({"cwd": str(tmp_path)})
+
+    for name in (
+        "api.Dockerfile",
+        "Dockerfile",
+        "Dockerfile.dev",
+        "dev.docker-compose.yml",
+        "prod-docker-compose.yaml",
+        "docker-compose.override.yml",
+    ):
+        assert f"`a/b/{name}`" in text
+    assert "docker-compose.json" not in text
+    assert "notadockerfile.txt" not in text
+
+
+def test_docker_files_listed_even_when_gitignored(tmp_path: Path) -> None:
+    """Gitignored Docker files still show; gitignored config files do not."""
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    (tmp_path / ".gitignore").write_text(
+        "ignored/\nlocal.Dockerfile\nsecret.config.json\n", encoding="utf-8"
+    )
+    (tmp_path / "ignored").mkdir()
+    (tmp_path / "ignored" / "docker-compose.yml").write_text("", encoding="utf-8")
+    (tmp_path / "local.Dockerfile").write_text("", encoding="utf-8")
+    (tmp_path / "secret.config.json").write_text("", encoding="utf-8")
+    (tmp_path / "node_modules").mkdir()
+    (tmp_path / "node_modules" / "Dockerfile").write_text("", encoding="utf-8")
+
+    text = start_context.find_config_files({"cwd": str(tmp_path)})
+
+    assert "`ignored/docker-compose.yml`" in text
+    assert "`local.Dockerfile`" in text
+    assert "secret.config.json" not in text
+    assert "node_modules" not in text
+
+
+@pytest.mark.parametrize(
+    "heavy_dir", ["dist", "build", "target", ".next", "venv", "env", "vendor"]
+)
+def test_docker_walk_skips_build_and_vendor_dirs(
+    tmp_path: Path, heavy_dir: str
+) -> None:
+    """Build/vendor trees are not scanned for Docker files."""
+    (tmp_path / heavy_dir / "pkg").mkdir(parents=True)
+    (tmp_path / heavy_dir / "pkg" / "Dockerfile").write_text("", encoding="utf-8")
+    (tmp_path / "Dockerfile").write_text("", encoding="utf-8")
+
+    text = start_context.find_config_files({"cwd": str(tmp_path)})
+
+    assert "`Dockerfile`" in text
+    assert heavy_dir not in text
