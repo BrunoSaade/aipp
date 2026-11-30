@@ -261,7 +261,8 @@ else
     serena_up=0; serena_dot=""
 fi
 
-if curl -s --max-time 1 -o /dev/null "$memory_web"; then
+# why: refreshInterval is 1s; a hung port must not push the script past it or Claude cancels every render.
+if curl -s --max-time 0.3 -o /dev/null "$memory_web"; then
     memory_up=1; memory_dot="${C_GREEN}●${RESET}"
 else
     memory_up=0; memory_dot="${C_RED}●${RESET}"
@@ -327,7 +328,7 @@ fi
 
 CBM_PORT="${CBM_PORT:-9749}"
 cbm_web="http://localhost:${CBM_PORT}"
-if curl -s --max-time 1 -o /dev/null "$cbm_web"; then
+if curl -s --max-time 0.3 -o /dev/null "$cbm_web"; then
     cbm_up=1; cbm_dot="${C_GREEN}●${RESET}"
 else
     cbm_up=0; cbm_dot=""
