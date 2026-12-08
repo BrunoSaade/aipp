@@ -7,7 +7,11 @@ applyTo: "**/*"
 
 - User question → interactive tool, never plain text. Claude: `AskUserQuestion`. Many questions: `grilling` skill. Rule = HOW to ask; WHEN to ask = harness posture. Every needed question (incl. a BLOCKED `NEED` requiring user decision) → `AskUserQuestion`.
 
-- `AskUserQuestion` must be fully contextualized, never terse. Question body: explain _why_ asked (what found in code, what trade-off) before choice. Option `description`: what picking it does/causes — not label restated. No truncated question/option text; full explanation every time.
+- `AskUserQuestion` must be fully contextualized, never terse. Question body: explain _why_ asked (what found in code, what trade-off) before choice. Option `description`: what picking it does/causes — not label restated. No truncated question/option text; full explanation every time. `header` ≤ 12 chars, `label` ≤ 5 words; full text goes in question body and `description`.
+
+- Code refs in user replies → make any relevant term (symbol, file, acronym, concept) a clickable link to the line it refers to: `[term](vscode://file/<abs path>:line)`. Link text is free (not only `file:line`); many links allowed. `AskUserQuestion` question body renders no Markdown → plain `file:line`.
+
+- `AskUserQuestion` option citing a file, acronym or domain term → explain it in the option `preview` (renders Markdown): link terms as in the rule above, expand acronyms, keep it to a few lines. Preview layout hides `description`, so the preview repeats its content; `description` is still required. `preview` works only in single-select; with `multiSelect: true` → plain `file:line` in `description`.
 
 - User asks question → answer only. No code change without explicit user authorization.
 
@@ -25,9 +29,13 @@ applyTo: "**/*"
 
 - Mutation testing mandatory when repo already has tests and code modified: mutate only changed lines/hunks, run suite, surviving mutant → add/strengthen test until killed. Repo has mutation lib/framework → use it. None → mutate independently (manual edits or ad-hoc tool), revert every mutant after. Report killed/survived counts as evidence.
 
+- Fuzz testing mandatory on code taking external/user input (API endpoints, UI inputs, forms, CLI args, file/message parsers, webhooks, any untrusted payload): fuzz every new/changed input + payload — random, malformed, boundary, oversized, wrong-type, encoding/injection values. Expect controlled rejection (validation error, 4xx), never crash, 5xx, hang, data leak/corruption. Repo has fuzz/property lib (Hypothesis, fast-check, go-fuzz, Atheris, Schemathesis, etc.) → use it. None → ad-hoc generated cases in existing test framework. Crashing input found → fix, keep as regression test. Report inputs fuzzed + failures found as evidence.
+
 - Impact analysis on every file change: map inbound deps (inputs, params, consumed contracts) + outbound (outputs, returns, events, side effects, exposed contracts). Search project-wide (text + semantic) for every reference to changed file/functions/classes/interfaces/behaviors. Verify dependents keep contract/behavior compat; contract changed on purpose → fix every impacted site. Relevant change (esp. feat/fix) → find + update docs referencing changed file/feature/module; docs must match code. Goal: no inconsistency, regression, broken contract, stale reference, divergent docs.
 
 - Evidence over trust: before human review, give proof change works — passing test logs, screenshots/recordings of E2E or visual tests. No "should work" claims.
+
+- Spec roles: dev = boundary setter, not detail specifier. Dev/product own requirements + business rules (must be clear); dev+agent own contracts/integrations (limits, expected behavior); agent owns impl details (decide + justify). Before impl: interpret spec → list explicit/implicit reqs, ambiguities, gaps, assumptions → classify each. Low impact (local, reversible, no external contract) → decide, implement, test. Medium (cross-module, deps, internal behavior) → decide, record assumption, validate with tests. High (business rules, public contracts, security, persistence, architecture) → present alternatives, align via `AskUserQuestion` before proceeding. Don't chase zero ambiguity: block only on high impact; else simplest project-consistent choice. Business-rule ambiguity → resolve at analysis, never wait for integration tests. Passing tests ≠ proof of never-clarified requirement. After impl → update spec/docs with decisions actually taken.
 
 - Vertical slices only: thin end-to-end slices (tracer bullets) through all layers, not horizontal layers (all DB, then all API, then all UI). Each slice tested and validated before next.
 

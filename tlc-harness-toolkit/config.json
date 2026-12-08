@@ -34,12 +34,12 @@
     "lintCommand": [
       "sh",
       "-c",
-      "[ \"$SKIP_LINT\" = 1 ] || exec uv run .claude/hooks/scripts/lint_changed.py --session"
+      "[ \"$AIPP_SKIP_LINT\" = 1 ] || exec uv run .claude/hooks/scripts/lint_changed.py --session"
     ],
     "testCommand": [
       "sh",
       "-c",
-      "[ \"$SKIP_TESTS\" = 1 ] || exec uv run .claude/hooks/scripts/test_changed.py --session"
+      "[ \"$AIPP_SKIP_TESTS\" = 1 ] || exec uv run .claude/hooks/scripts/test_changed.py --session"
     ],
     "maxLoops": 5
   },
@@ -58,6 +58,9 @@
   "shipGate": {
     "enabled": true,
     "emptyDiffAntiShip": true
+  },
+  "planGate": {
+    "enabled": true
   },
   "rules": {
     "enabled": true

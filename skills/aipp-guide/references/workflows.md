@@ -25,9 +25,9 @@ The `sd-*` planning and execution skills set `disable-model-invocation: true`, s
 
 ### Full path: `/sd-planning` then `/sd-execute`
 
-1. `/sd-planning` runs `tlc-spec-driven`, writing `.specs/features/<tag>/` (`spec.md`, `design.md`, `tasks.md`).
+1. `/sd-planning` first settles the review depth (`low`, `medium` or `high`). Then it runs `tlc-spec-driven`, writing `.specs/features/<tag>/` (`spec.md`, `design.md`, `tasks.md`). At `medium`, one independent sub-agent reviews `spec.md` before the user approves it and before the other docs are written. At `high`, three independent sub-agents do this review, one for each review focus.
 2. `spec-to-requirements-table` produces `requirements.md`. It runs isolated, so settle the output language first.
-3. An independent sub-agent audits the docs against the code with `sd-review-spec`. This step always runs.
+3. An independent sub-agent audits the docs against the code with `sd-review-spec`. This step always runs. The depth sets how many times it re-checks the fixes.
 4. The user may register the feature in Task Master with `sd-insert-taskmaster`, which gives it a tag.
 5. `/sd-execute` needs `spec.md` and a matching tag in `.taskmaster/tasks/tasks.json`. It runs the `tlc-spec-driven` Execute phase and syncs task status after each unit. Task Master mirrors progress and does not drive the order.
 
@@ -48,6 +48,7 @@ Enabled by default: `developer-specialist`, `planner-specialist`, `reviewer-spec
 
 | Command                 | Use                                                                 |
 | ----------------------- | ------------------------------------------------------------------- |
+| `/ai-memory-audit`      | Check each durable memory page against the code; delete stale ones  |
 | `/create-commit.prompt` | Create a commit from the current changes                            |
 | `/create-pr.prompt`     | Open a PR from the current branch with a generated description      |
 | `/readonly`             | Toggle readonly mode, which blocks edits and write-capable commands |
@@ -65,7 +66,7 @@ Each layer is separate, so check the right one. A branch protection denial, for 
 | Read or write of a sensitive path denied                              | `protect_files.py` (PreToolUse)              | Do not work around it. The project's `PROTECT_FILES_EXTRA_ALLOWED` in `.claude/settings.local.json` holds any extra allowed paths                   |
 | Dev server command denied                                             | `dev_server_tmux_check.py` (PreToolUse)      | Run it inside tmux or screen                                                                                                                        |
 | Asked to confirm Portuguese markdown                                  | `md_language_check.py` (PreToolUse)          | Files under `docs/` and `.specs/` are expected in English                                                                                           |
-| Turn cannot end, lint or tests fail                                   | tlc harness grind gate                       | Fix the failure. `SKIP_LINT=1` or `SKIP_TESTS=1` at Claude launch skips it                                                                          |
+| Turn cannot end, lint or tests fail                                   | tlc harness grind gate                       | Fix the failure. `AIPP_SKIP_LINT=1` or `AIPP_SKIP_TESTS=1` at Claude launch skips it                                                                |
 | Told to use `AskUserQuestion`                                         | `question_tool_enforcer.py` (Stop)           | Ask through the question tool                                                                                                                       |
 | Commit rejected at pre-commit                                         | lefthook: format, lint, test, comment policy | Run `uv run hooks/scripts/lint_changed.py --staged` to reproduce it. Added comments need a `why:`, `hazard:` or `invariant:` prefix                 |
 | Commit message rejected                                               | lefthook `commit-msg`                        | Use Conventional Commits, English only, no emoji, no mention of AI tools. Very short subjects can fail language detection, so write a full sentence |

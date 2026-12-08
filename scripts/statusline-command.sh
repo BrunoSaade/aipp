@@ -18,14 +18,10 @@ if [ "$NERD_FONT" = "1" ]; then
     ICON_PYTHON=$'\U0000E73C'
     ICON_GO=$'\U0000E627'
     ICON_EFFORT=$'\U0000EE9C'
-    ICON_JAIL=$'\U000F033E'
-    ICON_CAVEMAN=$'\U0000EE9A'
     ICON_EMAIL=$'\U0000F42F'
-    ICON_SERENA=$'\U000F1077'
     ICON_TOOLS=$'\U0000F013'
     ICON_WRENCH=$'\U0000F0AD'
     ICON_MEMORY=$'\U0000F0C7'
-    ICON_RAGRAT=$'\U000F1636'
     ICON_COST=$'\U000F0CF4'
     ICON_WEEK=$'\U000F00ED'
     ICON_FOLDER=$'\U0000F07B'
@@ -38,29 +34,28 @@ if [ "$NERD_FONT" = "1" ]; then
     ICON_DURATION=$'\U000F0954'
     ICON_SESSION=$'\U000025B2'
     ICON_MEAN=$'\U000003BC'
+    ICON_MAX=$'\u22A4'
     ICON_READONLY=$'\U0000F023'
     ICON_AUTONOMOUS=$'\U0000F135'
     ICON_TASK=$'\U0000F0AE'
-    ICON_MCP=$'\U0000F1E6'
     ICON_DISABLED=$'\U0001F6C7'
     ICON_FORK=$'\U0000F402'
 else
     ICON_TASK="📋"
-    ICON_MCP="🔌"
     ICON_DISABLED="🛇"
     ICON_FORK="🍴"
     ICON_READONLY="🔏"
     ICON_AUTONOMOUS="🚀"
-    ICON_PYTHON="🐍" ICON_GO="🐹" ICON_EFFORT="🧠" ICON_JAIL="🔒" ICON_CAVEMAN="🦴" ICON_TOOLS="⚙" ICON_WRENCH="🔧"
-    ICON_EMAIL="📧" ICON_SERENA="🧭" ICON_MEMORY="💾" ICON_RAGRAT="🐀" ICON_COST="💰"
+    ICON_PYTHON="🐍" ICON_GO="🐹" ICON_EFFORT="🧠" ICON_TOOLS="⚙" ICON_WRENCH="🔧"
+    ICON_EMAIL="📧" ICON_MEMORY="💾" ICON_COST="💰"
     ICON_WEEK="📅" ICON_FOLDER="📁" ICON_BRANCH="🌿" ICON_MODEL="🤖" ICON_CTX="📚"
-    ICON_CACHE="📦" ICON_TOKEN="🎟" ICON_5H="⏱" ICON_DURATION="⌛" ICON_SESSION="👤" ICON_MEAN="📚"
+    ICON_CACHE="📦" ICON_TOKEN="🎟" ICON_5H="⏱" ICON_DURATION="⌛" ICON_SESSION="👤" ICON_MEAN="📚" ICON_MAX="⊤"
 fi
 
 # Read JSON input from stdin
 input=$(cat)
 
-echo $input > "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/logs/claude_statusline.json"
+echo "$input" > "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/logs/claude_statusline.json"
 
 # Extract basic information
 current_dir=$(echo "$input" | jq -r '.workspace.current_dir')
@@ -78,22 +73,12 @@ ctx_usage=$(( (ctx_pct_int * ctx_size) / 100 ))
 input_tokens=$(echo "$input" | jq -r '.context_window.current_usage.input_tokens // 0')
 cache_read=$(echo "$input" | jq -r '.context_window.current_usage.cache_read_input_tokens // 0')
 cache_creation=$(echo "$input" | jq -r '.context_window.current_usage.cache_creation_input_tokens // 0')
-total_input=$(echo "$input" | jq -r '.context_window.total_input_tokens // 0')
-total_output=$(echo "$input" | jq -r '.context_window.total_output_tokens // 0')
 cache_warm=$(echo "$input" | jq -r '.prompt_cache.warm // false')
 cache_expires_at=$(echo "$input" | jq -r '.prompt_cache.expires_at // empty')
 source "$(dirname "${BASH_SOURCE[0]}")/statusline-theme.sh"
 
 # Field separator
 SEP=" • "
-
-if [ "$ctx_pct_int" -ge 80 ] 2>/dev/null; then
-    ctx_color="$C_RED"
-elif [ "$ctx_pct_int" -ge 50 ] 2>/dev/null; then
-    ctx_color="$C_YELLOW"
-else
-    ctx_color="$C_GREEN"
-fi
 
 # Context bar (20 segments, 5% each) + k-formatted tokens
 render_bar() {
@@ -122,11 +107,6 @@ fmt_k() {
         echo "$1"
     fi
 }
-cache_read_f=$(fmt_k "$cache_read")
-cache_creation_f=$(fmt_k "$cache_creation")
-input_tokens_f=$(fmt_k "$input_tokens")
-total_input_f=$(fmt_k "$total_input")
-total_output_f=$(fmt_k "$total_output")
 
 # Cache TTL countdown (mm:ss until prompt_cache.expires_at, empty if cold/absent)
 cache_ttl_info=""
@@ -155,7 +135,7 @@ if [ -n "$VIRTUAL_ENV" ]; then
 elif [ -f "requirements.txt" ] || [ -f "setup.py" ] || [ -f "pyproject.toml" ] || [ -f "Pipfile" ]; then
     pyver=$(python3 --version 2>/dev/null | cut -d' ' -f2 || echo 'N/A')
     lang_info="${SEP}${ICON_PYTHON} $pyver"
-elif [ -f "go.mod" ] || [ -f "go.sum" ] || ls *.go >/dev/null 2>&1; then
+elif [ -f "go.mod" ] || [ -f "go.sum" ] || ls ./*.go >/dev/null 2>&1; then
     gover=$(go version 2>/dev/null | grep -oE 'go[0-9]+\.[0-9]+(\.[0-9]+)?' | sed 's/go//' || echo 'N/A')
     if [ "$gover" != "N/A" ]; then
         lang_info="${SEP}${ICON_GO} $gover"
@@ -211,6 +191,46 @@ if [ -f "$pr_marker" ]; then
     pr_review_info="${SEP}\e]8;;${pr_url}\e\\\\${C_RED}${pr_number} review${RESET}\e]8;;\e\\\\"
 fi
 
+# ai-memory pending badge: count of staged auto-improvement proposals, linked to a how-to report.
+memory_pending_info=""
+# why: fixed /tmp names let another user plant a symlink; reuse only our own 0700 mktemp dir.
+memory_tmp="${TMPDIR:-/tmp}"
+memory_dir=$(find "$memory_tmp" -maxdepth 1 -type d -name 'ai-memory-pending.*' -user "$(id -u)" -perm 700 2>/dev/null | head -1)
+[ -n "$memory_dir" ] || memory_dir=$(mktemp -d "${memory_tmp%/}/ai-memory-pending.XXXXXX" 2>/dev/null)
+memory_report="${memory_dir}/${project_name}.md"
+memory_root=$(echo "$input" | jq -r '.workspace.project_dir // .workspace.current_dir')
+# why: the CLI resolves the project from cwd; fall back to the statusline cwd when project_dir is gone
+pending_json=$(cd "$memory_root" 2>/dev/null || true; timeout 2 ai-memory pending-writes list --status pending --json 2>/dev/null)
+pending_count=$(echo "$pending_json" | jq -r 'if type == "array" then length else empty end' 2>/dev/null)
+if [ -n "$memory_dir" ] && [ -n "$pending_count" ] && [ "$pending_count" -gt 0 ] 2>/dev/null; then
+    {
+        echo "# ai-memory: ${pending_count} pending proposal(s) for ${project_name}"
+        echo
+        echo "Generated $(date '+%Y-%m-%d %H:%M:%S'). Run the commands from \`${memory_root}\`."
+        echo
+        echo "| id | op | kind | target | title | confidence |"
+        echo "|---|---|---|---|---|---|"
+        echo "$pending_json" | jq -r '.[] | "| `\(.id)` | \(.operation) | \(.kind) | `\(.target_path)` | \(.title | gsub("\\|"; "\\|")) | \(.confidence | tonumber? // . | tostring | .[0:4]) |"'
+        echo
+        echo "## Review"
+        echo
+        echo '```bash'
+        echo "ai-memory pending-writes show <id>   # full proposed page"
+        echo "ai-memory pending-writes diff <id>   # diff against the current page"
+        echo '```'
+        echo
+        echo "## Decide"
+        echo
+        echo '```bash'
+        echo "ai-memory pending-writes approve <id>"
+        echo "ai-memory pending-writes reject <id> --reason \"<why>\""
+        echo '```'
+    } > "$memory_report"
+    memory_pending_info="${SEP}\e]8;;file://${memory_report}\e\\\\${C_YELLOW}${ICON_MEMORY} mem(${pending_count})${RESET}\e]8;;\e\\\\"
+else
+    [ -z "$memory_dir" ] || rm -f "$memory_report"
+fi
+
 # Claude Code version
 cc_version=$(claude --version 2>/dev/null | awk '{print $1}')
 
@@ -234,11 +254,7 @@ effort_info=""
 # email proxy status
 email_info=""
 email_color="$C_MAUVE"
-if [ "$CLAUDE_CONFIG_DIR" == "$HOME/.claude-L" ] ; then
-    email_info="${ICON_EMAIL} $(cat $HOME/.claude-L/.claude.json | jq -r '.oauthAccount.emailAddress')"
-else
-    email_info="${ICON_EMAIL} $(cat $CLAUDE_CONFIG_DIR/.claude.json | jq -r '.oauthAccount.emailAddress')"
-fi
+email_info="${ICON_EMAIL} $(jq -r '.oauthAccount.emailAddress' "$CLAUDE_CONFIG_DIR/.claude.json")"
 
 # Session transcript link (first 8 chars of session_id)
 transcript_path=$(echo "$input" | jq -r '.transcript_path // empty')
@@ -394,16 +410,18 @@ cost_info=""
 if [ -n "$cost" ]; then
     # why: statusline re-renders without new API calls; keep last two distinct costs so delta = last request's cost
     cost_state="/tmp/claude-statusline-cost-${session_id:-default}"
-    read -r last_cost prev_cost req_count 2>/dev/null < "$cost_state"
+    read -r last_cost prev_cost req_count max_delta 2>/dev/null < "$cost_state"
     # why: no state yet means baseline cost 0, so a 0 first render is not counted as a request
     last_cost="${last_cost:-0}"
     if [ "$cost" != "$last_cost" ]; then
         prev_cost="${last_cost:-$cost}"
         req_count=$(( ${req_count:-0} + 1 ))
-        echo "$cost $prev_cost $req_count" > "$cost_state"
+        max_delta=$(LC_NUMERIC=C awk -v a="$cost" -v b="$prev_cost" -v m="${max_delta:-0}" 'BEGIN{d=a-b; print (d>m ? d : m)}')
+        echo "$cost $prev_cost $req_count $max_delta" > "$cost_state"
     fi
     cost_delta=$(LC_NUMERIC=C awk -v a="$cost" -v b="${prev_cost:-$cost}" 'BEGIN{printf "%.3f", a-b}')
     cost_avg=$(LC_NUMERIC=C awk -v a="$cost" -v n="${req_count:-1}" 'BEGIN{printf "%.3f", (n>0 ? a/n : a)}')
+    cost_max=$(LC_NUMERIC=C printf "%.3f" "${max_delta:-0}")
     cost=$(LC_NUMERIC=C printf "%.3f" "$cost")
     cost_color="$C_GREEN"
     cost_text="\$$cost"
@@ -412,9 +430,27 @@ if [ -n "$cost" ]; then
     if [ "${CLAUDE_CODE_ENABLE_TELEMETRY:-0}" = 1 ] && [ -n "$session_id" ]; then
         cost_text="\e]8;;http://127.0.0.1:3001/d/claude-code-cost?var-session=${session_id}&from=now-24h\a${cost_text}\e]8;;\a"
     fi
-    cost_info="${SEP}${cost_color}${ICON_COST} ${cost_text} (+\$${cost_delta} / ${ICON_MEAN}\$${cost_avg} / ↓${req_count:-0})${RESET}"
+    cost_info="${SEP}${cost_color}${ICON_COST} ${cost_text} (+\$${cost_delta} / ${ICON_MEAN}\$${cost_avg} / ${ICON_MAX}\$${cost_max} / ↓${req_count:-0})${RESET}"
 
 fi
+
+# why: cache reads re-send the whole history every call, so they are left out (same rule as skill-model-enforcer's meter)
+call_in=$(( input_tokens + cache_creation ))
+call_out=$(echo "$input" | jq -r '.context_window.current_usage.output_tokens // 0')
+call_total=$(( call_in + call_out ))
+# why: statusline re-renders without new API calls; the usage tuple identifies one call so it is summed once
+tok_state="/tmp/claude-statusline-tok-${session_id:-default}"
+read -r tok_sig tok_count tok_sum tok_max 2>/dev/null < "$tok_state"
+tok_now="${input_tokens}:${cache_creation}:${cache_read}:${call_out}"
+if [ "$call_total" -gt 0 ] && [ "$tok_now" != "$tok_sig" ]; then
+    tok_count=$(( ${tok_count:-0} + 1 ))
+    tok_sum=$(( ${tok_sum:-0} + call_total ))
+    [ "$call_total" -gt "${tok_max:-0}" ] && tok_max=$call_total
+    echo "$tok_now $tok_count $tok_sum ${tok_max:-0}" > "$tok_state"
+fi
+tok_avg=0
+[ "${tok_count:-0}" -gt 0 ] && tok_avg=$(( tok_sum / tok_count ))
+tok_info="${ICON_TOKEN} tok(in:$(fmt_k "$call_in") out:$(fmt_k "$call_out") / ${ICON_MEAN}$(fmt_k "$tok_avg") / ${ICON_MAX}$(fmt_k "${tok_max:-0}"))"
 
 # Rate limit usage (session = 5-hour window, week = 7-day window)
 five_h=$(echo "$input" | jq -r '.rate_limits.five_hour.used_percentage // empty')
@@ -525,10 +561,31 @@ fi
 cc_ver_info=""
 # OSC 8 hyperlink: v<version> -> release notes (degrades to plain text on terminals without support)
 [ -n "$cc_version" ] && cc_ver_info="${SEP}\e]8;;https://github.com/anthropics/claude-code/releases\e\\\\${C_SUBTEXT}v${cc_version}${RESET}\e]8;;\e\\\\"
-echo -e "${email_color}${email_info}${RESET}${transcript_link}${autonomous_info}"
-echo -e "${C_TEAL}${vscode_open}${ICON_FOLDER} $folder${vscode_close}${lang_info}${RESET}${SEP}${branch_color}${ICON_BRANCH} $branch${RESET}${git_info}${pr_review_info}${SEP}${C_LAVENDER}${ICON_MODEL} $model${RESET}${effort_info}${readonly_info}${tools_status}${disabled_mcp_info}${cc_ver_info}"
-echo -e "${C_BLUE}${ICON_CTX} ctx ${ctx_bar} ${ctx_pct_int}% (${ctx_usage_k}k/${ctx_size_k}k)${RESET}${SEP}${ICON_TOKEN} tok(in:${total_input_f} out:${total_output_f})${SEP}${cost_info#"${SEP}"}${dur_info}${SEP}${cache_ttl_info}"
+echo -e "${email_color}${email_info}${RESET}${transcript_link}${dur_info}${cache_ttl_info:+${SEP}${cache_ttl_info}}${autonomous_info}"
+echo -e "${C_TEAL}${vscode_open}${ICON_FOLDER} $folder${vscode_close}${lang_info}${RESET}${SEP}${branch_color}${ICON_BRANCH} $branch${RESET}${git_info}${pr_review_info}${memory_pending_info}${SEP}${C_LAVENDER}${ICON_MODEL} $model${RESET}${effort_info}${readonly_info}${tools_status}${disabled_mcp_info}${cc_ver_info}"
+echo -e "${C_BLUE}${ICON_CTX} ctx ${ctx_bar} ${ctx_pct_int}% (${ctx_usage_k}k/${ctx_size_k}k)${RESET}${SEP}${C_LAVENDER}${tok_info}${RESET}${SEP}${cost_info#"${SEP}"}"
 echo -e "${rate_info}"
+
+# why: ls-remote hits the network on every render otherwise; cache it 1h and refresh in background so the line never blocks
+aipp_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+# why: a fixed name in shared /tmp lets another user plant the cache; the config dir is ours alone
+tag_cache="$CLAUDE_CONFIG_DIR/aipp-remote-tag"
+if [ -z "$(find "$tag_cache" -mmin -60 2>/dev/null)" ]; then
+    # why: touching first stops concurrent renders from each spawning a refresh
+    touch "$tag_cache"
+    (GIT_TERMINAL_PROMPT=0 timeout 10 git -C "$aipp_root" ls-remote --tags --refs origin 2>/dev/null |
+        sed 's#.*refs/tags/##' | sort -V | tail -1 >"$tag_cache.tmp" && mv "$tag_cache.tmp" "$tag_cache") >/dev/null 2>&1 &
+fi
+remote_tag=$(cat "$tag_cache" 2>/dev/null)
+# hazard: the tag is remote data; anything but a version string could carry terminal escapes
+[[ "$remote_tag" =~ ^v?[0-9][0-9A-Za-z.+-]*$ ]] || remote_tag=""
+local_tag=$(git -C "$aipp_root" describe --tags --abbrev=0 2>/dev/null)
+if [ -n "$local_tag" ] && [ -n "$remote_tag" ] && [ "$remote_tag" != "$local_tag" ] &&
+    [ "$(printf '%s\n%s\n' "$local_tag" "$remote_tag" | sort -V | tail -1)" = "$remote_tag" ]; then
+    echo -en "${C_YELLOW}"
+    printf '⬆ aipp update available: %s → %s' "$local_tag" "$remote_tag"
+    echo -e "${RESET}"
+fi
 
 # why: same per-tag "first pending" rule as hooks/scripts/taskmaster_next_task.py
 TASKS_FILE="$CLAUDE_PROJECT_DIR/.taskmaster/tasks/tasks.json"
@@ -566,6 +623,8 @@ if [ -n "$session_id" ]; then
             served_icon="$ICON_MODEL"
             [ -n "$served_fork" ] && served_icon="$ICON_FORK"
             served_line="${C_LAVENDER}${served_icon} ${served_skill}(${served_model}${RESET}${served_effort_info}${C_LAVENDER})${RESET}"
+            served_tokens=$(jq -r '.tokens // empty' "$served_file" 2>/dev/null)
+            [ -n "$served_tokens" ] && served_line="${served_line}${C_LAVENDER} · $(fmt_k "$served_tokens") tok${RESET}"
         fi
         echo -e "$served_line"
     fi

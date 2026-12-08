@@ -16,8 +16,12 @@ Non-native (non-coreutils) tools required or installed by this project's bash/py
 | `bat`                                                | Syntax-highlighted `cat` replacement                                                                            |
 | `jq`                                                 | JSON processor                                                                                                  |
 | `fzf`                                                | Fuzzy finder                                                                                                    |
+| `shellcheck`                                         | Shell script linter (used by the `shell_lint` hook)                                                             |
 | `lefthook`                                           | Git hooks manager                                                                                               |
 | `ai-memory`                                          | Persistent cross-session memory CLI                                                                             |
+| `asdf` (v0.18.0, Linux x86_64 binary)                | Installs Node.js when the installed Node is older than 24                                                       |
+| Node.js 24.16.0 (asdf `nodejs` plugin)               | Runtime for the harness toolkit                                                                                 |
+| `@tech-leads-club/harness-toolkit` (npm, `tlc`)      | TLC harness (`tlc harness install`), skipped when Node is older than 24                                         |
 | `curl`                                               | HTTP client (GitHub Contents API)                                                                               |
 | `python3`                                            | Config merging, inline JSON parsing                                                                             |
 | `skillspector` (via `uv run`)                        | Security scan of downloaded skills, quarantines findings                                                        |

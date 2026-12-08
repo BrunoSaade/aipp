@@ -1,6 +1,5 @@
 {
   "env": {
-    "ANTHROPIC_DEFAULT_SONNET_MODEL": "claude-sonnet-5-5",
     "ENABLE_TOOL_SEARCH": "true",
     "ANTHROPIC_DEFAULT_OPUS_MODEL": "claude-opus-5-5",
     "CAVECREW_REVIEWER_MODEL": "sonnet",
@@ -207,7 +206,7 @@
           },
           {
             "type": "command",
-            "command": "command -v ai-memory &> /dev/null && AI_MEMORY_HOOK_URL=http://127.0.0.1:49374 AI_MEMORY_PROJECT_STRATEGY=repo-root $HOME/.local/share/ai-memory/hooks/claude-code/pre-tool-use.sh | bash $AI_PROJECT_ROOT_DIR/scripts/ext-log.sh AiMemory-pre-tool-use",
+            "command": "command -v ai-memory &> /dev/null && ai-memory hook --event pre-tool-use --agent claude-code --server-url http://127.0.0.1:49374 --project-strategy repo-root --capture-mode allowlist | bash $AI_PROJECT_ROOT_DIR/scripts/ext-log.sh AiMemory-pre-tool-use",
             "timeout": 10
           },
           {
@@ -359,7 +358,7 @@
           },
           {
             "type": "command",
-            "command": "command -v ai-memory &> /dev/null && AI_MEMORY_HOOK_URL=http://127.0.0.1:49374 AI_MEMORY_PROJECT_STRATEGY=repo-root $HOME/.local/share/ai-memory/hooks/claude-code/post-tool-use.sh | bash $AI_PROJECT_ROOT_DIR/scripts/ext-log.sh AiMemory-post-tool-use",
+            "command": "command -v ai-memory &> /dev/null && ai-memory hook --event post-tool-use --agent claude-code --server-url http://127.0.0.1:49374 --project-strategy repo-root --capture-mode allowlist | bash $AI_PROJECT_ROOT_DIR/scripts/ext-log.sh AiMemory-post-tool-use",
             "timeout": 10
           },
           {
@@ -432,8 +431,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "command -v ai-memory &> /dev/null && AI_MEMORY_HOOK_URL=http://127.0.0.1:49374 AI_MEMORY_PROJECT_STRATEGY=repo-root $HOME/.local/share/ai-memory/hooks/claude-code/session-start.sh | bash $AI_PROJECT_ROOT_DIR/scripts/ext-log.sh AiMemory-session-start",
-            "timeout": 10
+            "command": "bash \"${AI_PROJECT_ROOT_DIR:-$HOME/aipp}/scripts/ai-memory-cloud-session.sh\" >/dev/null 2>&1; command -v ai-memory &> /dev/null && ai-memory hook --event session-start --agent claude-code --server-url http://127.0.0.1:49374 --project-strategy repo-root --capture-mode allowlist | bash $AI_PROJECT_ROOT_DIR/scripts/ext-log.sh AiMemory-session-start",
+            "timeout": 300
           }
         ]
       },
@@ -461,7 +460,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "command -v ai-memory &> /dev/null && AI_MEMORY_HOOK_URL=http://127.0.0.1:49374 AI_MEMORY_PROJECT_STRATEGY=repo-root $HOME/.local/share/ai-memory/hooks/claude-code/stop.sh | bash $AI_PROJECT_ROOT_DIR/scripts/ext-log.sh AiMemory-stop",
+            "command": "command -v ai-memory &> /dev/null && ai-memory hook --event stop --agent claude-code --server-url http://127.0.0.1:49374 --project-strategy repo-root --capture-mode allowlist | bash $AI_PROJECT_ROOT_DIR/scripts/ext-log.sh AiMemory-stop",
             "timeout": 10
           },
           {
@@ -557,7 +556,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "command -v ai-memory &> /dev/null && AI_MEMORY_HOOK_URL=http://127.0.0.1:49374 AI_MEMORY_PROJECT_STRATEGY=repo-root $HOME/.local/share/ai-memory/hooks/claude-code/user-prompt-submit.sh | bash $AI_PROJECT_ROOT_DIR/scripts/ext-log.sh AiMemory-user-prompt-submit",
+            "command": "command -v ai-memory &> /dev/null && ai-memory hook --event user-prompt-submit --agent claude-code --server-url http://127.0.0.1:49374 --project-strategy repo-root --capture-mode allowlist | bash $AI_PROJECT_ROOT_DIR/scripts/ext-log.sh AiMemory-user-prompt-submit",
             "timeout": 10
           }
         ]
@@ -577,7 +576,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "command -v ai-memory &> /dev/null && AI_MEMORY_HOOK_URL=http://127.0.0.1:49374 AI_MEMORY_PROJECT_STRATEGY=repo-root $HOME/.local/share/ai-memory/hooks/claude-code/pre-compact.sh | bash $AI_PROJECT_ROOT_DIR/scripts/ext-log.sh AiMemory-pre-compact",
+            "command": "command -v ai-memory &> /dev/null && ai-memory hook --event pre-compact --agent claude-code --server-url http://127.0.0.1:49374 --project-strategy repo-root --capture-mode allowlist | bash $AI_PROJECT_ROOT_DIR/scripts/ext-log.sh AiMemory-pre-compact",
             "timeout": 10
           },
           {
@@ -631,7 +630,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "command -v ai-memory &> /dev/null && AI_MEMORY_HOOK_URL=http://127.0.0.1:49374 AI_MEMORY_PROJECT_STRATEGY=repo-root $HOME/.local/share/ai-memory/hooks/claude-code/subagent-start.sh | bash $AI_PROJECT_ROOT_DIR/scripts/ext-log.sh AiMemory-subagent-start",
+            "command": "command -v ai-memory &> /dev/null && ai-memory hook --event subagent-start --agent claude-code --server-url http://127.0.0.1:49374 --project-strategy repo-root --capture-mode allowlist | bash $AI_PROJECT_ROOT_DIR/scripts/ext-log.sh AiMemory-subagent-start",
             "timeout": 10
           }
         ]
@@ -685,7 +684,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "command -v ai-memory &> /dev/null && AI_MEMORY_HOOK_URL=http://127.0.0.1:49374 AI_MEMORY_PROJECT_STRATEGY=repo-root $HOME/.local/share/ai-memory/hooks/claude-code/subagent-stop.sh | bash $AI_PROJECT_ROOT_DIR/scripts/ext-log.sh AiMemory-subagent-stop",
+            "command": "command -v ai-memory &> /dev/null && ai-memory hook --event subagent-stop --agent claude-code --server-url http://127.0.0.1:49374 --project-strategy repo-root --capture-mode allowlist | bash $AI_PROJECT_ROOT_DIR/scripts/ext-log.sh AiMemory-subagent-stop",
             "timeout": 10
           }
         ]
@@ -705,7 +704,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "command -v ai-memory &> /dev/null && AI_MEMORY_HOOK_URL=http://127.0.0.1:49374 AI_MEMORY_PROJECT_STRATEGY=repo-root $HOME/.local/share/ai-memory/hooks/claude-code/session-end.sh | bash $AI_PROJECT_ROOT_DIR/scripts/ext-log.sh AiMemory-session-end",
+            "command": "command -v ai-memory &> /dev/null && ai-memory hook --event session-end --agent claude-code --server-url http://127.0.0.1:49374 --project-strategy repo-root --capture-mode allowlist | bash $AI_PROJECT_ROOT_DIR/scripts/ext-log.sh AiMemory-session-end",
             "timeout": 10
           },
           {
@@ -1010,7 +1009,8 @@
     "router@alexei-led-claude-router": false,
     "egm@egm": true,
     "context-mode@context-mode": true,
-    "figma@claude-plugins-official": true
+    "figma@claude-plugins-official": true,
+    "gopls-lsp@claude-plugins-official": false
   },
   "extraKnownMarketplaces": {
     "caveman": {

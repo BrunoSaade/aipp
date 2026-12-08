@@ -50,7 +50,7 @@ Scripts live in [`scripts/`](scripts) and run via
 | `Write`             | `md_location_check.py`        | Warns when a `.md` file is created outside standard locations.                                                                                                                                                                                                                                                 |
 | `Read\|Edit\|Write` | `dir_context_refs.py`         | Walks parent dirs for `CONTEXT.md`/`CLAUDE.md`/`AGENTS.md` and announces them.                                                                                                                                                                                                                                 |
 | `Read`              | `large_file_read_warning.py`  | Warns when reading a large file without offset/limit.                                                                                                                                                                                                                                                          |
-| _(all)_             | `tooluse_context_rules.py`    | Generic rule engine: injects `additionalContext` when a rule's `match(payload)` is true.                                                                                                                                                                                                                       |
+| _(all)_             | `tooluse_context_rules.py`    | Generic rule engine: injects `additionalContext` when a rule's `match(payload)` is true; a rule with `deny` also denies the call. With `AIPP_AUTONOMOUS=1` it denies `AskUserQuestion` and restates the autonomous rules in `additionalContext`.                                                               |
 | _(all)_             | `subagent_guidelines.py`      | Injects launch guidelines for the caller.                                                                                                                                                                                                                                                                      |
 | _(all)_             | `protect_files.py`            | Blocks reads/writes/exfiltration of protected paths (secrets, home dir, etc.), hardened against compound/obfuscated commands.                                                                                                                                                                                  |
 | _(all)_             | `ai-memory` pre-tool-use hook | Records tool-call observation.                                                                                                                                                                                                                                                                                 |
@@ -117,8 +117,11 @@ Scripts live in [`scripts/`](scripts) and run via
 
 Cross-cutting hooks not in `scripts/` (external, run via `node`/shell directly
 from `claude/settings.json`): `caveman-activate.js`, `caveman-mode-tracker.js`,
-`agent-flow/hook.js`, `rtk-rewrite.sh`, and the `ai-memory` hook set under
-`~/.local/share/ai-memory/hooks/claude-code/`. The `agent-flow` and `rtk` entries
+`agent-flow/hook.js`, `rtk-rewrite.sh`, and the `ai-memory` hook set (native
+`ai-memory hook --event <event> --capture-mode allowlist`). In allowlist mode
+ai-memory records a session only when its folder, or a parent folder under
+`$HOME`, has a `.ai-memory.toml` marker. `aipp --<backend>` creates this marker
+(empty, git-excluded) in the project. The `agent-flow` and `rtk` entries
 are guarded by a file-exists check, so machines without them (e.g. cloud
 containers) skip them silently.
 

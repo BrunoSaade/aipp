@@ -18,6 +18,109 @@ skills:
     browser testing or automation that needs no video (use playwright-skill), page
     debugging or network inspection (use chrome-devtools), or static screenshots.
 - name:
+  - skill-advisor
+  description: 'Analyzes a task or problem and recommends which available skill(s)
+    are the best fit — including whether to combine multiple skills together. Use
+    this skill whenever the user asks "which skill should I use?", "what skill is
+    good for X?", "do I have a skill for Y?", "is there a skill that can help with
+    Z?", or any variant of "help me pick a skill". Also trigger this when the user
+    describes a task that clearly involves multiple steps or file types and they seem
+    unsure how to approach it — even if they don''t use the word "skill". The goal
+    is to be the routing layer that maps problems to the right capabilities.
+
+    '
+- name:
+  - context-map
+  description: 'Generate a map of all files relevant to a task before making changes.
+    Works from a short or vague task description: expands it into concrete search
+    seeds, locates code with rag-rat / codebase-memory / serena, traces dependencies
+    and tests, and outputs a reviewed context map. Use when user says ''context map'',
+    ''map the files for this task'', ''what files will this change touch'', or before
+    any non-trivial change.'
+- name:
+  - deep-research-web
+  description: Multi-source deep research using firecrawl and exa MCPs. Searches the
+    web, synthesizes findings, and delivers cited reports with source attribution.
+    Use when the user wants thorough research on any topic with evidence and citations.
+- name:
+  - modular-monolith-decomposer
+  description: Decomposes a system description into Modular Monolith modules using
+    Domain-Driven Design (DDD) principles. Produces a bounded context map, data ownership
+    table, external integration boundaries, cross-module communication patterns, a
+    ready-to-use directory structure, and an architectural decision log. Use when
+    the user says "which modules should I create", "modular monolith decomposition",
+    "map bounded contexts", "identify modules from PRD", "structure this codebase",
+    "DDD module mapping", "data ownership", "find module boundaries", "how to organize
+    my modules", or provides any system description (PRD, requirements, informal explanation)
+    and wants to implement it as a Modular Monolith. Do NOT use for Event Storming
+    artifact creation (use event-storming skill), microservices decomposition, or
+    general architectural Q&A without a concrete system description to analyze.
+- name:
+  - jira-to-todo
+  description: Export a user's pending (non-Done) Jira issues into a structured local
+    todo.md with descriptions, links, and parent/epic grouping. Use when user says
+    "export my jira tasks", "pull my open jira issues", "sync jira to todo", "what's
+    on my jira board", "gera minha lista de tarefas do jira", or "exportar tarefas
+    pendentes do jira". Do NOT use for general task tracking unrelated to Jira, PRD/requirements
+    generation (taskmaster-prd-generator), or non-Jira todo list creation.
+- name:
+  - adversarial-dev
+  description: Orchestrates a code task through two separate agents in an adversarial
+    loop — an executor that implements and a strict evaluator (no write tools) that
+    scores the result 0-10 and demands fixes. Use when the user wants a task "executed
+    and evaluated by 2 agents", "adversarial dev", "generator/evaluator loop", higher-reliability
+    implementation with independent review, or says "turn this into an adversarial
+    workflow".
+- name:
+  - how
+  description: Use for "how does X work", code walkthroughs before changing something,
+    and placement / ownership / layering questions ("where should this live", "which
+    package owns this", "is this the right layer"). Explains subsystem architecture,
+    runtime flow, onboarding mental models. Use why for motivation.
+- name:
+  - correct
+  description: Find the mistakes agents keep repeating in this repo and make each
+    one impossible. Try architecture first, then types, then a lint whose error names
+    the fix, then a test, and write docs last. Prove each check fails on a real past
+    mistake. Repeat this each time the operator corrects you. Use for /correct.
+- name:
+  - arena
+  description: Spawn N parallel candidates at the same task, pick a base, graft the
+    strongest parts of the losers into it. Use for /arena, 'arena this', 'throw it
+    in the arena', or when one attempt at a non-trivial artifact would lock in the
+    wrong shape.
+- name:
+  - why
+  description: Use for 'why does X work this way', 'why we picked Y', design rationale,
+    regressions, postmortems, or data-backed thresholds. Returns a cited read on decisions
+    and tradeoffs. Use how for runtime behavior.
+- name:
+  - blast-radius
+  description: Find what a change could break somewhere else before it ships, beyond
+    the diff, and prove the one fact it's safe because of by running real code instead
+    of writing it up. Use for 'blast radius of X', 'what could this break', or reviewing
+    a small diff you don't trust.
+- name:
+  - sharpen
+  description: Make a task deeper, not bigger, then rewrite the prompt. Use for /sharpen.
+- name:
+  - unslop
+  description: Cut AI tells from any writing.
+- name:
+  - benchmark-checklist
+  description: Vet a perf measurement (limiter, tuning, limits, errors, repeatability,
+    relevance, and whether the work happened) before you report or act on it. Use
+    when you run a benchmark or report a speedup or regression you measured.
+- name:
+  - create-validation-scripts
+  description: Create a deterministic, stdlib-only Python validation script that checks
+    a generated markdown artifact (spec, requirements table, tasks list, report) against
+    explicit rules, turning a skill's prose verification checklist into a checkable
+    pass/fail gate. Use when user says "create a validation script for this skill",
+    "turn this checklist into a script", "add a validator", "make this a deterministic
+    gate", "enforce this verification section with code", or a skill's output has
+    a verification or anti-patterns section but no script enforcing it.
+- name:
   - leet-code-patterns
   description: 'Expert guidance on solving LeetCode and coding interview problems
     using the 15 most important algorithmic patterns. Use this skill whenever the
@@ -124,14 +227,6 @@ skills:
   description: Grill the user relentlessly about a plan, decision, or idea. Use when
     the user wants to stress-test their thinking, or uses any 'grill' trigger phrases.
 - name:
-  - adversarial-dev
-  description: Orchestrates a code task through two separate agents in an adversarial
-    loop — an executor that implements and a strict evaluator (no write tools) that
-    scores the result 0-10 and demands fixes. Use when the user wants a task "executed
-    and evaluated by 2 agents", "adversarial dev", "generator/evaluator loop", higher-reliability
-    implementation with independent review, or says "turn this into an adversarial
-    workflow".
-- name:
   - reverse-engineer-anything
   description: Reverse engineer native, managed, Electron/JavaScript, packaged, firmware,
     and browser targets with REA, and build agent environments (AgentEnv bundles)
@@ -139,16 +234,6 @@ skills:
     with a task from a request. Use shipped-artifact or requested runtime evidence
     to explain features, compare versions, decompile code, or guide a reconstruction.
     Skip REA for ordinary source-repository architecture analysis.
-- name:
-  - demo
-  description: Record a demo video of a web app feature or flow on a real desktop
-    (Docker, Xvfb, XFCE, real X cursor), producing an mp4 plus a click/hover/scroll/type
-    telemetry file. Takes a flow description, an existing demo name or path, or init.
-    Use when the user says "record a demo of the checkout", "gravar um demo dessa
-    feature", "make a screencast of this flow", "video for the changelog", "re-record
-    the checkout demo", "refresh the demo video", or "demo init". Do NOT use for general
-    browser testing or automation that needs no video (use playwright-skill), page
-    debugging or network inspection (use chrome-devtools), or static screenshots.
 - name:
   - jira-assistant
   description: Manage Jira issues via Atlassian MCP — search, create, update, transition
@@ -450,19 +535,6 @@ skills:
     with backup and analysis. Use when user says 'resolve merge conflicts', 'fix merge
     conflicts', 'help me merge this branch', 'there are conflict markers in this file',
     or 'rebase is failing with conflicts'.
-- name:
-  - modular-monolith-decomposer
-  description: Decomposes a system description into Modular Monolith modules using
-    Domain-Driven Design (DDD) principles. Produces a bounded context map, data ownership
-    table, external integration boundaries, cross-module communication patterns, a
-    ready-to-use directory structure, and an architectural decision log. Use when
-    the user says "which modules should I create", "modular monolith decomposition",
-    "map bounded contexts", "identify modules from PRD", "structure this codebase",
-    "DDD module mapping", "data ownership", "find module boundaries", "how to organize
-    my modules", or provides any system description (PRD, requirements, informal explanation)
-    and wants to implement it as a Modular Monolith. Do NOT use for Event Storming
-    artifact creation (use event-storming skill), microservices decomposition, or
-    general architectural Q&A without a concrete system description to analyze.
 - name:
   - aipp-guide
   description: 'Explain how to use the AIPP toolkit (this repo, also called aipp):
@@ -987,15 +1059,6 @@ skills:
     or has multiple .md notes (Obsidian, Notion exports, scattered docs) covering
     the same topics with inconsistent details, even if they don't say 'consolidate'.
 - name:
-  - create-validation-scripts
-  description: Create a deterministic, stdlib-only Python validation script that checks
-    a generated markdown artifact (spec, requirements table, tasks list, report) against
-    explicit rules, turning a skill's prose verification checklist into a checkable
-    pass/fail gate. Use when user says "create a validation script for this skill",
-    "turn this checklist into a script", "add a validator", "make this a deterministic
-    gate", "enforce this verification section with code", or a skill's output has
-    a verification or anti-patterns section but no script enforcing it.
-- name:
   - code-review
   description: A skill for performing structured code reviews based on git diffs and
     specialist instructions. Use this skill to analyze code changes, identify required
@@ -1217,14 +1280,6 @@ skills:
 
     '
 - name:
-  - jira-to-todo
-  description: Export a user's pending (non-Done) Jira issues into a structured local
-    todo.md with descriptions, links, and parent/epic grouping. Use when user says
-    "export my jira tasks", "pull my open jira issues", "sync jira to todo", "what's
-    on my jira board", "gera minha lista de tarefas do jira", or "exportar tarefas
-    pendentes do jira". Do NOT use for general task tracking unrelated to Jira, PRD/requirements
-    generation (taskmaster-prd-generator), or non-Jira todo list creation.
-- name:
   - analyze-comfyui-workflow-json
   description: Analyze a ComfyUI workflow JSON and produce a structured map of nodes,
     links, subgraphs, and data flow before making changes. Use when user says "analyze
@@ -1252,18 +1307,6 @@ skills:
   description: Review AI agent skills before installation using NVIDIA SkillSpector
     and source-aware semantic review. Use when asked whether a skill or downloaded
     skill folder is safe, trustworthy, installable, over-permissioned, or malicious.
-- name:
-  - skill-advisor
-  description: 'Analyzes a task or problem and recommends which available skill(s)
-    are the best fit — including whether to combine multiple skills together. Use
-    this skill whenever the user asks "which skill should I use?", "what skill is
-    good for X?", "do I have a skill for Y?", "is there a skill that can help with
-    Z?", or any variant of "help me pick a skill". Also trigger this when the user
-    describes a task that clearly involves multiple steps or file types and they seem
-    unsure how to approach it — even if they don''t use the word "skill". The goal
-    is to be the routing layer that maps problems to the right capabilities.
-
-    '
 - name:
   - image-mockup-recreator
   description: Recreate a reference screenshot or mockup image as a live HTML/CSS
@@ -1314,14 +1357,6 @@ skills:
     progress without driving execution order itself. Use when user says 'execute feature',
     'run tasks for this feature tag', 'implement this taskmaster feature', or 'continue
     executing the spec and keep taskmaster in sync'.
-- name:
-  - context-map
-  description: 'Generate a map of all files relevant to a task before making changes.
-    Works from a short or vague task description: expands it into concrete search
-    seeds, locates code with rag-rat / codebase-memory / serena, traces dependencies
-    and tests, and outputs a reviewed context map. Use when user says ''context map'',
-    ''map the files for this task'', ''what files will this change touch'', or before
-    any non-trivial change.'
 - name:
   - figma-to-code-agentic
   description: 'Convert Figma designs into production-ready component code using an
@@ -1594,11 +1629,6 @@ skills:
   description: Extract and document coding rules, patterns, conventions, and anti-patterns
     from a codebase. Maps the code structure, identifies what to do and what to avoid
     when creating new code, and generates a comprehensive rules reference document.
-- name:
-  - deep-research-web
-  description: Multi-source deep research using firecrawl and exa MCPs. Searches the
-    web, synthesizes findings, and delivers cited reports with source attribution.
-    Use when the user wants thorough research on any topic with evidence and citations.
 - name:
   - typescript-style-guide
   description: 'Conventions and best practices for writing maintainable TypeScript

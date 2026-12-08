@@ -22,9 +22,13 @@ alias aimsllm='docker rm -f ai-memory 2>/dev/null; docker run -d --name ai-memor
     -e CLAUDE_CODE_OAUTH_TOKEN="$(_aim_secret CLAUDE_CODE_OAUTH_TOKEN)" \
     akitaonrails/ai-memory:latest' # Start AI Memory container using LLM-backed mode: ai-memory-start-llm
 alias aimm='ai-memory install-mcp --client claude-code --apply --server-url "http://127.0.0.1:49374/mcp"' # Install AI Memory MCP into Claude Code: ai-memory-mcp
-alias aimh='ai-memory install-hooks --agent claude-code --apply --server-url "http://127.0.0.1:49374" --project-strategy repo-root' # Install AI Memory hooks into Claude Code: ai-memory-hooks
+alias aimh='ai-memory install-hooks --agent claude-code --apply --server-url "http://127.0.0.1:49374" --project-strategy repo-root --capture-mode allowlist' # Install AI Memory hooks into Claude Code: ai-memory-hooks
 alias aimmllm='ai-memory install-mcp --client claude-code --apply --server-url "http://127.0.0.1:49374/mcp" --auth-token "$(_aim_secret AI_MEMORY_AUTH_TOKEN)"' # Install AI Memory MCP with auth token (LLM-backed mode): ai-memory-mcp-llm
-alias aimhllm='ai-memory install-hooks --agent claude-code --apply --server-url "http://127.0.0.1:49374" --auth-token "$(_aim_secret AI_MEMORY_AUTH_TOKEN)" --project-strategy repo-root' # Install AI Memory hooks with auth token (LLM-backed mode): ai-memory-hooks-llm
+alias aimhllm='ai-memory install-hooks --agent claude-code --apply --server-url "http://127.0.0.1:49374" --auth-token "$(_aim_secret AI_MEMORY_AUTH_TOKEN)" --project-strategy repo-root --capture-mode allowlist' # Install AI Memory hooks with auth token (LLM-backed mode): ai-memory-hooks-llm
+alias aimcm='ai-memory install-mcp --client codex --apply --server-url "http://127.0.0.1:49374/mcp"' # Install AI Memory MCP into Codex: ai-memory-codex-mcp
+alias aimch='ai-memory install-hooks --agent codex --apply --server-url "http://127.0.0.1:49374" --project-strategy repo-root --capture-mode allowlist' # Install AI Memory hooks into Codex: ai-memory-codex-hooks
+alias aimcmllm='ai-memory install-mcp --client codex --apply --server-url "http://127.0.0.1:49374/mcp" --auth-token "$(_aim_secret AI_MEMORY_AUTH_TOKEN)"' # Install AI Memory MCP into Codex with auth token (LLM-backed mode): ai-memory-codex-mcp-llm
+alias aimchllm='ai-memory install-hooks --agent codex --apply --server-url "http://127.0.0.1:49374" --auth-token "$(_aim_secret AI_MEMORY_AUTH_TOKEN)" --project-strategy repo-root --capture-mode allowlist' # Install AI Memory hooks into Codex with auth token (LLM-backed mode): ai-memory-codex-hooks-llm
 alias aimup='claude setup-token' # Generate a long-lived (1yr) OAuth token -> paste into ~/.secrets/claude.env as CLAUDE_CODE_OAUTH_TOKEN, then rerun aimsllm: ai-memory-oauth-refresh
 alias aimw="if command -v xdg-open &>/dev/null; then xdg-open http://localhost:49374/web; else open http://localhost:49374/web; fi" # Open AI Memory web: ai-memory-web
 alias cldyl="claude --permission-mode=bypassPermissions" # Claude with no permission prompts: yolo
@@ -64,7 +68,19 @@ alias lhi="LEFTHOOK_CONFIG=$AI_PROJECT_ROOT_DIR/lefthook/lefthook.yml lefthook i
 alias scvm="export CAVEMAN_DEFAULT_MODE=off && echo 'off' > $CLAUDE_CONFIG_DIR/.caveman-active" # stop caveman
 alias acvm="export CAVEMAN_DEFAULT_MODE=full && echo 'full' > $CLAUDE_CONFIG_DIR/.caveman-active" # activate  caveman
 alias mif="uv run --project "$AI_PROJECT_ROOT_DIR" python3 $AI_PROJECT_ROOT_DIR/scripts/manage-ignore-files.py"
-alias ccd="sudo rm -rf /tmp/.claude && cp -R $CLAUDE_CONFIG_DIR /tmp/.claude && export CLAUDE_CONFIG_DIR=/tmp/.claude && echo 'CLAUDE_CONFIG_DIR set to /tmp/.claude for this shell session'"
+# why: unalias first, an old ccd alias would expand inside `ccd()` on re-source and break parsing
+unalias ccd 2>/dev/null
+# why: unique dir per run (mktemp) lets several sessions run in parallel without wiping each other
+ccd() {
+  local src="${CLAUDE_CONFIG_DIR_ORIG:-$CLAUDE_CONFIG_DIR}"
+  local dir
+  dir=$(mktemp -d /tmp/.claude-XXXXXX) || return 1
+  cp -R "$src/." "$dir" || return 1
+  export CLAUDE_CONFIG_DIR_ORIG="$src" CLAUDE_CONFIG_DIR="$dir"
+  echo "CLAUDE_CONFIG_DIR set to $dir for this shell session"
+}
+alias casv='bash $AI_PROJECT_ROOT_DIR/scripts/claude.accounts.sh save "${CLAUDE_CONFIG_DIR_ORIG:?run ccd first}"' # Save live account token of this ccd session back into the original config dir accounts: claude-accounts-save
 alias tagi="git tag -a v0.1.0 -m 'Release v0.1.0'" # Create initial semantic-version tag to opt-in the post-commit bump hook: tag-init
 alias msks="$AI_PROJECT_ROOT_DIR/scripts/mask-secrets" # Run mask-secrets script: mask-secrets
 alias ras="$AI_PROJECT_ROOT_DIR/scripts/aipp_settings.py reset $AI_PROJECT_ROOT_DIR"
+alias ocxc="ANTHROPIC_DEFAULT_FABLE_MODEL='ocx-claude-native--gpt-6.2-astra' ANTHROPIC_DEFAULT_OPUS_MODEL='ocx-claude-native--gpt-6.2-sol' ANTHROPIC_DEFAULT_SONNET_MODEL='ocx-claude-native--gpt-6.2-sol' ANTHROPIC_DEFAULT_HAIKU_MODEL='ocx-claude-native--gpt-6-luna' ocx claude" # Run opencodex with claude
