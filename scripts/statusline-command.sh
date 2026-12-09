@@ -57,6 +57,13 @@ input=$(cat)
 
 echo "$input" > "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/logs/claude_statusline.json"
 
+# why: feeds the TouchBar Layers Claude tile; throttled to once a minute because this script runs every second.
+TBL_HOOK="$HOME/Library/Application Support/touchbar-layers/bin/claude-statusline.mjs"
+TBL_CACHE="$HOME/Library/Caches/touchbar-layers/claude-statusline.json"
+if [ -f "$TBL_HOOK" ] && [[ "$input" == *'"rate_limits"'* ]] && [ -z "$(find "$TBL_CACHE" -mmin -1 2>/dev/null)" ]; then
+    (printf '%s' "$input" | node "$TBL_HOOK" >/dev/null 2>&1 &)
+fi
+
 # Extract basic information
 current_dir=$(echo "$input" | jq -r '.workspace.current_dir')
 folder=$(basename "$current_dir")
